@@ -10,8 +10,14 @@ interface AuthLayoutProps {
 export function AuthLayout({ children }: AuthLayoutProps) {
   return (
     <div className="auth-layout">
-      <Navbar compacta />
-      <main className="auth-layout-content">{children}</main>
+      <div className="auth-layout-inicial">
+        <Navbar compacta />
+
+        <main className="auth-layout-content">
+          {children}
+        </main>
+      </div>
+
       <Footer compacto />
     </div>
   )

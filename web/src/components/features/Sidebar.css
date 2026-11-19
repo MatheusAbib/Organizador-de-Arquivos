@@ -182,7 +182,6 @@
   background: transparent;
   color: var(--text-muted);
   font-size: 0.9rem;
-  opacity: 0;
   flex-shrink: 0;
   transition: all var(--transition-base);
 }
@@ -352,7 +351,6 @@
   background: transparent;
   color: var(--text-muted);
   font-size: 0.8rem;
-  opacity: 0;
   flex-shrink: 0;
   transition: all var(--transition-base);
 }

@@ -1,4 +1,6 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿
+import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { FiFolder, FiMenu, FiStar, FiX } from 'react-icons/fi'
 import { BotaoTema } from '@/components/ui/BotaoTema'
 import { MenuUsuario } from './MenuUsuario'
@@ -8,7 +10,7 @@ import { useAuth } from '@/hooks/useAuth'
 import './Navbar.css'
 
 interface NavbarProps {
-  children?: React.ReactNode
+  children?: ReactNode
   compacta?: boolean
 }
 
@@ -24,11 +26,25 @@ export function Navbar({ children, compacta = false }: NavbarProps) {
         setMenuAberto(false)
       }
     }
+
     if (menuAberto) {
       document.addEventListener('mousedown', fechar)
     }
+
     return () => document.removeEventListener('mousedown', fechar)
   }, [menuAberto])
+
+  useEffect(() => {
+    function fecharEscape(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setMenuAberto(false)
+      }
+    }
+
+    document.addEventListener('keydown', fecharEscape)
+
+    return () => document.removeEventListener('keydown', fecharEscape)
+  }, [])
 
   function handleFavoritos() {
     setMenuAberto(false)
@@ -37,10 +53,18 @@ export function Navbar({ children, compacta = false }: NavbarProps) {
 
   return (
     <>
-      <header className="navbar" ref={refNav}>
+      <header
+        className={`navbar ${compacta ? 'navbar-compacta' : 'navbar-completa'}`}
+        ref={refNav}
+      >
         <div className="navbar-brand">
-          <FiFolder className="navbar-brand-icon" />
-          <h1>Organizador de Arquivos</h1>
+          <div className="navbar-brand-icone">
+            <FiFolder />
+          </div>
+
+          <div className="navbar-brand-textos">
+            <h1>Organizador de Arquivos</h1>
+          </div>
         </div>
 
         {!compacta && (
@@ -50,12 +74,14 @@ export function Navbar({ children, compacta = false }: NavbarProps) {
             onClick={() => setMenuAberto((v) => !v)}
             aria-label={menuAberto ? 'Fechar menu' : 'Abrir menu'}
             aria-expanded={menuAberto}
+            aria-controls="navbar-menu"
           >
             {menuAberto ? <FiX /> : <FiMenu />}
           </button>
         )}
 
         <div
+          id="navbar-menu"
           className={`navbar-actions ${
             menuAberto ? 'navbar-actions-aberto' : ''
           } ${compacta ? 'navbar-actions-compacta' : ''}`}
@@ -70,8 +96,16 @@ export function Navbar({ children, compacta = false }: NavbarProps) {
               title="Meus favoritos"
             >
               <FiStar />
-              <span className="navbar-favoritos-texto">Favoritos</span>
-              {contador > 0 && <span className="navbar-favoritos-contador">{contador}</span>}
+
+              <span className="navbar-favoritos-texto">
+                Favoritos
+              </span>
+
+              {contador > 0 && (
+                <span className="navbar-favoritos-contador">
+                  {contador}
+                </span>
+              )}
             </button>
           )}
 

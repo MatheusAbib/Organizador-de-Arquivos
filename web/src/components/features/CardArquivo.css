@@ -1,4 +1,5 @@
-﻿.card-arquivo {
+﻿
+.card-arquivo {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -16,9 +17,10 @@
 
 .card-arquivo-topo {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.6rem;
+  margin-bottom: 0.4rem;
+  gap: 5px;
+  flex-direction: column;
 }
 
 .card-arquivo-tipo {
@@ -30,12 +32,26 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  justify-content: space-around;
 }
 
 .card-arquivo-acoes-topo {
   display: flex;
+  gap: 5px;
+  justify-content: space-between;
+}
+
+.card-arquivo-acao {
+  display: inline-flex;
   align-items: center;
-  gap: 0.15rem;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1rem;
 }
 
 .card-arquivo-acoes-topo .card-arquivo-acao {
@@ -48,34 +64,51 @@
 }
 
 .card-arquivo-acoes-topo .card-arquivo-acao-favorito {
+  color: #fbbf24;
   opacity: 1;
 }
 
-.card-arquivo-acao {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 0.9rem;
+.card-arquivo-acoes-topo .card-arquivo-acao-estrela:hover {
+  background: #fbbf24;
+  color: #ffffff;
+  opacity: 1;
 }
 
-.card-arquivo-acao:hover {
-  background: var(--bg-hover);
-  color: var(--text-soft);
+.card-arquivo-acoes-topo .card-arquivo-acao-estrela:hover svg {
+  color: #ffffff;
 }
 
-.card-arquivo-acao-favorito {
-  color: #fbbf24;
+.card-arquivo-acoes-topo .card-arquivo-acao-comentario {
+  color: #6b8c9e;
+  opacity: 1;
 }
 
-.card-arquivo-acao-perigo:hover {
+.card-arquivo-acoes-topo .card-arquivo-acao-comentario svg {
+  fill: #6b8c9e;
+  stroke: #6b8c9e;
+}
+
+.card-arquivo-acoes-topo .card-arquivo-acao-comentar:hover {
+  background: #6b8c9e;
+  color: #ffffff;
+  opacity: 1;
+}
+
+.card-arquivo-acoes-topo .card-arquivo-acao-comentar:hover svg {
+  fill: #ffffff;
+  stroke: #ffffff;
+}
+
+.card-arquivo-acoes-topo .card-arquivo-acao-mover:hover {
+  background: var(--accent-base);
+  color: #ffffff;
+  opacity: 1;
+}
+
+.card-arquivo-acoes-topo .card-arquivo-acao-perigo:hover {
   background: #c44536;
   color: #ffffff;
+  opacity: 1;
 }
 
 .card-arquivo-preview {
@@ -153,8 +186,7 @@
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
-  font-size: 0.75rem;
-  opacity: 0.5;
+  font-size: 0.85rem;
   flex-shrink: 0;
   transition: all var(--transition-base);
 }
@@ -164,7 +196,7 @@
 }
 
 .card-arquivo-renomear:hover {
-  opacity: 1 !important;
+  opacity: 1;
   background: var(--bg-hover);
   color: var(--accent-base);
 }
@@ -232,25 +264,4 @@
 
 .card-arquivo-baixar:hover {
   background: var(--accent-hover);
-}
-
-.card-arquivo-acao-comentario {
-  color: #6b8c9e !important;
-  opacity: 1 !important;
-}
-
-.card-arquivo-acao-comentario:hover {
-  background: #6b8c9e !important;
-  color: #ffffff !important;
-  opacity: 1 !important;
-}
-
-.card-arquivo-acoes-topo .card-arquivo-acao-comentario {
-  color: #6b8c9e !important;
-  opacity: 1 !important;
-}
-
-.card-arquivo-acoes-topo .card-arquivo-acao-comentario:hover {
-  background: #6b8c9e !important;
-  color: #ffffff !important;
 }

@@ -1,5 +1,5 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react'
-import { FiAlertTriangle, FiCopy, FiEdit2, FiFolder, FiFolderPlus, FiMove, FiRefreshCw, FiShare2, FiTrash2, FiUploadCloud } from 'react-icons/fi'
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { FiAlertTriangle, FiCopy, FiEdit2, FiFolder, FiFolderPlus, FiMove, FiRefreshCw, FiSave, FiShare2, FiTrash2, FiUploadCloud } from 'react-icons/fi'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { Sidebar } from '@/components/features/Sidebar'
 import { BarraAcoes, type Visualizacao } from '@/components/features/BarraAcoes'
@@ -23,6 +23,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useFavoritos } from '@/hooks/useFavoritos'
 import { useToast } from '@/hooks/useToast'
 import { usePaginacao } from '@/hooks/usePaginacao'
+import { FiPlus } from 'react-icons/fi'
 import {
   validarCampos,
   validarEmail,
@@ -70,8 +71,11 @@ export function DashboardPage() {
   const toast = useToast()
   const favoritos = useFavoritos()
 
-  const [arquivos, setArquivos] = useState<Arquivo[]>([])
-  const [pastas, setPastas] = useState<Pasta[]>([])
+
+const [arquivos, setArquivos] = useState<Arquivo[]>([])
+const [todosArquivos, setTodosArquivos] = useState<Arquivo[]>([])
+const [pastas, setPastas] = useState<Pasta[]>([])
+
   const [compartilhadosComigo, setCompartilhadosComigo] = useState<
     CompartilhamentoRecebido[]
   >([])
@@ -83,6 +87,10 @@ export function DashboardPage() {
 
   const [busca, setBusca] = useState('')
   const [visualizacao, setVisualizacao] = useState<Visualizacao>('grid')
+  const gridArquivosRef = useRef<HTMLDivElement | null>(null)
+  const [colunasGrid, setColunasGrid] = useState(4)
+  const [fileirasPorPagina, setFileirasPorPagina] = useState(2)
+
   const [filtro, setFiltro] = useState<TipoFiltro>('todos')
   const [pastaAtiva, setPastaAtiva] = useState<number | null>(null)
   const [pastaCompartilhadaAtiva, setPastaCompartilhadaAtiva] = useState<
@@ -149,16 +157,21 @@ export function DashboardPage() {
           listarCompartilhadosPorMim(usuario.id)
         ])
 
-      const raiz = listaArquivosRaiz.filter((a) => a.pasta_id === null)
-      const todasPastas = [...listaArquivosPastas]
-      for (const a of listaArquivosRaiz) {
-        if (a.pasta_id !== null && !todasPastas.some((p) => p.id === a.id)) {
-          todasPastas.push(a)
-        }
-      }
 
-      setArquivos((atual) => (mesmoConteudo(atual, raiz) ? atual : raiz))
-      setPastas((atual) => (mesmoConteudo(atual, listaPastas) ? atual : listaPastas))
+        const raiz = listaArquivosRaiz.filter(a => a.pasta_id === null)
+        const todos = [...listaArquivosPastas]
+
+        for (const arquivo of listaArquivosRaiz) {
+          if (!todos.some(a => a.id === arquivo.id)) {
+            todos.push(arquivo)
+          }
+        }
+
+        setArquivos(atual => (mesmoConteudo(atual, raiz) ? atual : raiz))
+        setTodosArquivos(atual => (mesmoConteudo(atual, todos) ? atual : todos))
+        setPastas(atual => (mesmoConteudo(atual, listaPastas) ? atual : listaPastas))
+
+
       setCompartilhadosComigo((atual) =>
         mesmoConteudo(atual, listaComigo) ? atual : listaComigo
       )
@@ -250,11 +263,44 @@ export function DashboardPage() {
     return lista
   }, [arquivos, arquivosCompartilhados, filtro, busca, pastaAtiva])
 
-  const paginacao = usePaginacao(arquivosFiltrados, 8)
+useEffect(() => {
+  if (visualizacao !== 'grid') return
+
+  const grid = gridArquivosRef.current
+  if (!grid) return
+
+  const atualizarColunas = () => {
+    const estilos = window.getComputedStyle(grid)
+    const colunas = estilos.gridTemplateColumns.split(' ').filter(Boolean).length
+
+    setColunasGrid(Math.max(1, colunas))
+  }
+
+  atualizarColunas()
+
+  const observer = new ResizeObserver(atualizarColunas)
+  observer.observe(grid)
+
+  return () => observer.disconnect()
+}, [visualizacao, carregando, erro, arquivosFiltrados.length])
+
+const itensPorPaginaResponsivo =
+  visualizacao === 'grid'
+    ? colunasGrid * fileirasPorPagina
+    : 8
+
+const paginacao = usePaginacao(
+  arquivosFiltrados,
+  itensPorPaginaResponsivo
+)
+
+function mudarFileiras(novasFileiras: number) {
+  setFileirasPorPagina(novasFileiras)
+  paginacao.resetar()
+}
 
   useEffect(() => {
     paginacao.resetar()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busca, filtro, visualizacao, pastaAtiva])
 
   const contagensPorTipo = useMemo(() => {
@@ -871,7 +917,7 @@ export function DashboardPage() {
                       onClick={() => abrirModalNovaPasta(pastaAtiva)}
                     >
                       <FiFolderPlus />
-                      <span>Nova pasta</span>
+                      <span>Adicionar subpasta</span>
                     </button>
                     <button
                       type="button"
@@ -957,17 +1003,32 @@ export function DashboardPage() {
             />
           ) : (
             <>
-              {visualizacao === 'grid' ? (
-                <div className="grid-arquivos">
-                  {pastaAtiva !== null &&
-                    subpastasDaAtiva.map((subpasta) => (
-                      <CardSubpasta
-                        key={`pasta-${subpasta.id}`}
-                        pasta={subpasta}
-                        contagemArquivos={contarItensDaPasta(subpasta.id)}
-                        onAbrir={(p) => setPastaAtiva(p.id)}
-                      />
-                    ))}
+          {visualizacao === 'grid' ? (
+            <div className="grid-arquivos" ref={gridArquivosRef}>
+
+
+                {pastaAtiva !== null &&
+                  subpastasDaAtiva.map(subpasta => (
+                    <CardSubpasta
+                      key={`pasta-${subpasta.id}`}
+                      pasta={subpasta}
+                      contagemArquivos={contarItensDaPasta(subpasta.id)}
+                      onAbrir={p => setPastaAtiva(p.id)}
+                      onAdicionarExistentes={
+                        podeEditar
+                          ? p => {
+                              setPastaCompartilhadaAtiva(null)
+                              setPastaAtiva(p.id)
+                              setModalSeletor(true)
+                            }
+                          : undefined
+                      }
+                      onEditar={podeEditar ? abrirRenomearPasta : undefined}
+                      onExcluir={podeEditar ? abrirDeletarPasta : undefined}
+                    />
+                  ))}
+
+
 
                   {paginacao.itensPaginados.map((a) => (
                     <CardArquivo
@@ -1001,14 +1062,16 @@ export function DashboardPage() {
                 </div>
               )}
 
-              <Paginacao
-                paginaAtual={paginacao.paginaAtual}
-                totalPaginas={paginacao.totalPaginas}
-                totalItens={paginacao.totalItens}
-                itensPorPagina={paginacao.itensPorPagina}
-                onMudarPagina={paginacao.mudarPagina}
-                onMudarItensPorPagina={paginacao.mudarItensPorPagina}
-              />
+          <Paginacao
+            paginaAtual={paginacao.paginaAtual}
+            totalPaginas={paginacao.totalPaginas}
+            totalItens={paginacao.totalItens}
+            itensPorPagina={paginacao.itensPorPagina}
+            onMudarPagina={paginacao.mudarPagina}
+            fileiras={fileirasPorPagina}
+            onMudarFileiras={visualizacao === 'grid' ? mudarFileiras : undefined}
+          />
+
             </>
           )}
         </section>
@@ -1020,25 +1083,26 @@ export function DashboardPage() {
         title="Nova pasta"
         icon={<FiFolderPlus />}
         size="sm"
-        footer={
-          <>
-            <Button
-              variant="secondary"
-              onClick={() => setModalNovaPasta(false)}
-              disabled={criandoPasta}
-            >
-              Cancelar
-            </Button>
-            <Button
-              onClick={confirmarNovaPasta}
-              loading={criandoPasta}
-              loadingText="Criando..."
-              disabled={!validacaoNovaPasta.valido}
-            >
-              Criar
-            </Button>
-          </>
-        }
+footer={
+  <>
+    <Button
+      variant="secondary"
+      onClick={() => setModalNovaPasta(false)}
+      disabled={criandoPasta}
+    >
+      Cancelar
+    </Button>
+    <Button
+      onClick={confirmarNovaPasta}
+      loading={criandoPasta}
+      loadingText="Criando..."
+      disabled={!validacaoNovaPasta.valido}
+    >
+      <FiPlus />
+      Criar
+    </Button>
+  </>
+}
       >
         <div className="modal-form">
           <Input
@@ -1082,6 +1146,7 @@ export function DashboardPage() {
               Cancelar
             </Button>
             <Button onClick={confirmarRenomear} disabled={!validacaoRenomearArquivo.valido}>
+              <FiSave />
               Salvar
             </Button>
           </>
@@ -1141,6 +1206,7 @@ export function DashboardPage() {
               loadingText="Salvando..."
               disabled={!validacaoRenomearPasta.valido}
             >
+              <FiSave />
               Salvar
             </Button>
           </>
@@ -1231,7 +1297,9 @@ export function DashboardPage() {
             >
               Cancelar
             </Button>
+            
             <Button onClick={confirmarMover} loading={movendo} loadingText="Movendo...">
+              <FiMove />
               Mover
             </Button>
           </>
@@ -1284,6 +1352,7 @@ export function DashboardPage() {
               loadingText="Compartilhando..."
               disabled={!validacaoCompartilhar.valido}
             >
+            <FiShare2 className="sidebar-secao-icon" />
               Compartilhar
             </Button>
           </>
@@ -1319,31 +1388,34 @@ export function DashboardPage() {
       </Modal>
 
 
-      <Modal
-        open={!!editandoPermissao}
-        onClose={() => setEditandoPermissao(null)}
-        title="Editar permissão"
-        icon={<FiEdit2 />}
-        size="sm"
-        footer={
-          <>
-            <Button
-              variant="secondary"
-              onClick={() => setEditandoPermissao(null)}
-              disabled={salvandoPermissao}
-            >
-              Cancelar
-            </Button>
-            <Button
-              onClick={confirmarEditarPermissao}
-              loading={salvandoPermissao}
-              loadingText="Salvando..."
-            >
-              Salvar
-            </Button>
-          </>
-        }
+
+<Modal
+  open={!!editandoPermissao}
+  onClose={() => setEditandoPermissao(null)}
+  title="Editar permissão"
+  icon={<FiEdit2 />}
+  size="sm"
+  footer={
+    <>
+      <Button
+        variant="secondary"
+        onClick={() => setEditandoPermissao(null)}
+        disabled={salvandoPermissao}
       >
+        Cancelar
+      </Button>
+      <Button
+        onClick={confirmarEditarPermissao}
+        loading={salvandoPermissao}
+        loadingText="Salvando..."
+      >
+        <FiSave />
+        Salvar
+      </Button>
+    </>
+  }
+>
+
         {editandoPermissao && (
           <div className="modal-form">
             <p className="modal-form-descricao">
@@ -1421,13 +1493,27 @@ export function DashboardPage() {
 
       <ModalFormatos aberto={modalFormatos} onFechar={() => setModalFormatos(false)} />
 
+
       <ModalSeletorArquivos
         aberto={modalSeletor}
         onFechar={() => setModalSeletor(false)}
         pastaDestinoId={pastaAtiva}
-        arquivosDisponiveis={arquivos}
+        arquivosDisponiveis={todosArquivos}
         pastas={pastas}
-        onAdicionados={arquivosAdicionados}
+        onAdicionados={ids => {
+          arquivosAdicionados(ids)
+
+          setTodosArquivos(atual =>
+            atual.map(arquivo =>
+              ids.includes(arquivo.id)
+                ? { ...arquivo, pasta_id: pastaAtiva }
+                : arquivo
+            )
+          )
+
+          void carregarTudo(true)
+          void recarregarPastaAtiva()
+        }}
       />
 
       <ModalComentario

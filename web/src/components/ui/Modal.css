@@ -8,6 +8,7 @@
   z-index: 1000;
   padding: 1rem;
   backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
   animation: modal-fade 0.15s ease;
 }
 
@@ -107,5 +108,8 @@
 }
 .modal-body{
 padding: 1.2rem; 
+}
+.modal-title-icon{
+  display: none;
 }
 }

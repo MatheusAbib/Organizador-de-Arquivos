@@ -1,26 +1,39 @@
-﻿import { useMemo, useState } from 'react'
+﻿
+import { useMemo, useState } from 'react'
 
-export function usePaginacao<T>(itens: T[], itensPorPaginaInicial = 8) {
+export function usePaginacao<T>(
+  itens: T[],
+  itensPorPaginaInicial = 8
+) {
   const [paginaAtual, setPaginaAtual] = useState(1)
-  const [itensPorPagina, setItensPorPagina] = useState(itensPorPaginaInicial)
 
-  const totalPaginas = Math.max(1, Math.ceil(itens.length / itensPorPagina))
+  const [itensPorPagina, setItensPorPagina] = useState(
+    Math.max(1, itensPorPaginaInicial)
+  )
+
+  const totalPaginas = Math.max(
+    1,
+    Math.ceil(itens.length / itensPorPagina)
+  )
 
   const paginaSegura = Math.min(paginaAtual, totalPaginas)
 
   const itensPaginados = useMemo(() => {
     const inicio = (paginaSegura - 1) * itensPorPagina
-    const fim = inicio + itensPorPagina
-    return itens.slice(inicio, fim)
+
+    return itens.slice(inicio, inicio + itensPorPagina)
   }, [itens, paginaSegura, itensPorPagina])
 
   function mudarPagina(nova: number) {
-    const limitada = Math.min(Math.max(1, nova), totalPaginas)
-    setPaginaAtual(limitada)
+    setPaginaAtual(
+      Math.min(Math.max(1, Math.trunc(nova)), totalPaginas)
+    )
   }
 
-  function mudarItensPorPagina(novo: number) {
-    setItensPorPagina(novo)
+  function mudarItensPorPagina(quantidade: number) {
+    if (!Number.isFinite(quantidade) || quantidade < 1) return
+
+    setItensPorPagina(Math.max(1, Math.trunc(quantidade)))
     setPaginaAtual(1)
   }
 

@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/Input'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { atualizarPerfil } from '@/services/usuarios'
+import { FiSave } from 'react-icons/fi'
 import {
   validarCampos,
   validarEmail,
@@ -105,21 +106,22 @@ export function ModalPerfil({ aberto, onFechar }: ModalPerfilProps) {
       icon={modoEdicao ? <FiEdit2 /> : <FiUser />}
       size="sm"
       footer={
-        modoEdicao ? (
-          <>
-            <Button variant="secondary" onClick={cancelar} disabled={salvando}>
-              Cancelar
-            </Button>
-            <Button
-              onClick={salvar}
-              loading={salvando}
-              loadingText="Salvando..."
-              disabled={!validacao.valido}
-            >
-              Salvar
-            </Button>
-          </>
-        ) : (
+modoEdicao ? (
+  <>
+    <Button variant="secondary" onClick={cancelar} disabled={salvando}>
+      Cancelar
+    </Button>
+    <Button
+      onClick={salvar}
+      loading={salvando}
+      loadingText="Salvando..."
+      disabled={!validacao.valido}
+    >
+      <FiSave />
+      Salvar
+    </Button>
+  </>
+) : (
           <>
             <Button variant="secondary" onClick={onFechar}>
               Fechar

@@ -31,7 +31,7 @@ interface FiltroOpcao {
 }
 
 const filtros: FiltroOpcao[] = [
-  { id: 'todos', label: 'Todos', icone: <FiGrid /> },
+  { id: 'todos', label: 'Raiz', icone: <FiGrid /> },
   { id: 'pdf', label: 'PDF', icone: <FaFilePdf /> },
   { id: 'word', label: 'Word', icone: <FaFileWord /> },
   { id: 'excel', label: 'Excel', icone: <FaFileExcel /> },

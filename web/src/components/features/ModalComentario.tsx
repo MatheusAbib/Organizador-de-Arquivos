@@ -6,6 +6,7 @@ import { useToast } from '@/hooks/useToast'
 import { comentarArquivo } from '@/services/arquivos'
 import type { Arquivo } from '@/types/arquivo'
 import { validarCampos, validarObrigatorio } from '@/utils/validacao'
+import { FiSave } from 'react-icons/fi'
 import './ModalComentario.css'
 
 interface ModalComentarioProps {
@@ -92,6 +93,7 @@ export function ModalComentario({ arquivo, onFechar, onSalvo }: ModalComentarioP
             loadingText="Salvando..."
             disabled={!validacao.valido}
           >
+          <FiSave />
             Salvar
           </Button>
         </>

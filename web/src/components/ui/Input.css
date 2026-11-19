@@ -27,9 +27,20 @@
   font-size: 1rem;
 }
 
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none !important;
+}
+
+input[type="password"]::-webkit-credentials-auto-fill-button,
+input[type="password"]::-webkit-contacts-auto-fill-button,
+input[type="password"]::-webkit-textfield-decoration-container {
+  visibility: hidden;
+}
+
 .input-field {
   width: 100%;
-  padding: 0.8rem 1rem;
+  padding: 1rem;
   border: 2px solid var(--border-base);
   border-radius: var(--radius-lg);
   background: var(--bg-surface);

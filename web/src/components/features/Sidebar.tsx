@@ -225,7 +225,7 @@ export function Sidebar({
           title="Criar nova pasta"
         >
           <FiFolderPlus />
-          <span>Nova</span>
+          <span>Nova Pasta</span>
         </button>
       </div>
 
@@ -256,7 +256,7 @@ export function Sidebar({
             )}
 
             <FaFolderOpen className="sidebar-item-icon" />
-            <span className="sidebar-item-nome">Todos os arquivos</span>
+            <span className="sidebar-item-nome">Raiz Principal</span>
           </div>
         </li>
 

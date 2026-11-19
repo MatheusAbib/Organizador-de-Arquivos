@@ -48,12 +48,12 @@
 }
 
 .btn-primary {
-  background: var(--accent-base);
+  background: #48bb78;;
   color: #ffffff;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: #38a169;
 }
 
 .btn-secondary {

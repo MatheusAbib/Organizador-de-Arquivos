@@ -1,20 +1,21 @@
-﻿.card-subpasta {
+﻿
+.card-subpasta {
   display: flex;
   flex-direction: column;
   padding: 0.75rem;
   background: var(--bg-surface);
-  border: 1px solid var(--border-base);
+  border: 1px solid var(--accent-base);
   border-radius: var(--radius-xl);
   cursor: pointer;
   transition: all var(--transition-base);
   overflow: hidden;
-   border-color: var(--accent-base);
 }
 
 .card-subpasta-topo {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem;
   margin-bottom: 0.6rem;
 }
 
@@ -30,24 +31,34 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  white-space: nowrap;
 }
 
 .card-subpasta-tipo svg {
   font-size: 0.7rem;
+  flex-shrink: 0;
+}
+
+.card-subpasta-acoes {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
 }
 
 .card-subpasta-acao {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
-  font-size: 0.9rem;
+  font-size: 1rem;
   opacity: 0.7;
+  cursor: pointer;
   transition: all var(--transition-base);
 }
 
@@ -55,9 +66,16 @@
   opacity: 1;
 }
 
-.card-subpasta-acao:hover {
-  background: var(--bg-hover);
-  color: var(--accent-base);
+.card-subpasta-acao-editar:hover {
+  background: var(--accent-base);
+  color: #ffffff;
+  opacity: 1;
+}
+
+.card-subpasta-acao-excluir:hover {
+  background: #c44536;
+  color: #ffffff;
+  opacity: 1;
 }
 
 .card-subpasta-preview {
@@ -65,7 +83,7 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 3 / 3;
   border-radius: var(--radius-md);
   background: var(--bg-body);
   margin-bottom: 0.6rem;
@@ -102,4 +120,32 @@
 .card-subpasta-contagem {
   font-size: 0.7rem;
   color: var(--text-muted);
+}
+
+
+.card-subpasta-acao-adicionar:hover {
+  background: #6b8c9e;
+  color: #ffffff;
+  opacity: 1;
+}
+
+
+@media (max-width: 480px) {
+  .card-subpasta-topo {
+    gap: 0.25rem;
+  }
+
+  .card-subpasta-tipo {
+    padding: 0.2rem 0.45rem;
+  }
+
+  .card-subpasta-acoes {
+    gap: 0.1rem;
+  }
+
+  .card-subpasta-acao {
+    width: 26px;
+    height: 26px;
+    font-size: 0.9rem;
+  }
 }

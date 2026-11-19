@@ -58,26 +58,37 @@ export function CardArquivo({
         </span>
 
         <div className="card-arquivo-acoes-topo">
+
           <button
             type="button"
-            className={`card-arquivo-acao ${
-              arquivo.comentario ? 'card-arquivo-acao-comentario' : ''
-            }`}
+            className={`card-arquivo-acao card-arquivo-acao-comentar ${arquivo.comentario ? 'card-arquivo-acao-comentario' : ''}`}
             onClick={() => onComentar?.(arquivo)}
             title={arquivo.comentario ? 'Editar comentário' : 'Adicionar comentário'}
           >
             <FiMessageSquare />
           </button>
+
           {podeEditar && (
             <button
               type="button"
-              className="card-arquivo-acao"
+              className="card-arquivo-acao card-arquivo-acao-mover"
               onClick={() => onMover?.(arquivo)}
               title="Mover para pasta"
             >
               <FiFolderPlus />
             </button>
           )}
+
+          <button
+            type="button"
+            className={`card-arquivo-acao card-arquivo-acao-estrela ${favorito ? 'card-arquivo-acao-favorito' : ''}`}
+            onClick={() => onFavoritar?.(arquivo)}
+            title={favorito ? 'Remover dos favoritos' : 'Favoritar'}
+          >
+            {favorito ? <FaStar /> : <FiStar />}
+          </button>
+
+
           {podeEditar && (
             <button
               type="button"
@@ -88,14 +99,6 @@ export function CardArquivo({
               <FiTrash2 />
             </button>
           )}
-          <button
-            type="button"
-            className={`card-arquivo-acao ${favorito ? 'card-arquivo-acao-favorito' : ''}`}
-            onClick={() => onFavoritar?.(arquivo)}
-            title={favorito ? 'Remover dos favoritos' : 'Favoritar'}
-          >
-            {favorito ? <FaStar /> : <FiStar />}
-          </button>
         </div>
       </div>
 
