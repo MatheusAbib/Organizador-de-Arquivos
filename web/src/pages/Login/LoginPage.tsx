@@ -369,18 +369,18 @@ export function LoginPage() {
                   </button>
                 </div>
 
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  fullWidth
-                  loading={carregandoLogin}
-                  loadingText="Entrando..."
-                  icon={<FiLogIn />}
-                  disabled={carregando}
-                >
-                  Entrar
-                </Button>
+<Button
+  type="submit"
+  variant="primary"
+  size="lg"
+  fullWidth
+  loading={carregandoLogin}
+  loadingText="Entrando..."
+  icon={<FiLogIn />}
+  disabled={carregando || !validacaoLogin.valido}
+>
+  Entrar
+</Button>
               </form>
             )}
 
@@ -450,18 +450,18 @@ export function LoginPage() {
                   </button>
                 </div>
 
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  fullWidth
-                  loading={carregandoCadastro}
-                  loadingText="Criando conta..."
-                  icon={<FiUserPlus />}
-                  disabled={carregando}
-                >
-                  Criar conta
-                </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              fullWidth
+              loading={carregandoCadastro}
+              loadingText="Criando conta..."
+              icon={<FiUserPlus />}
+              disabled={carregando || !validacaoCadastro.valido}
+            >
+              Criar conta
+            </Button>
               </form>
             )}
 
