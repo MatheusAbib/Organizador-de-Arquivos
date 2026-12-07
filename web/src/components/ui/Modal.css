@@ -1,4 +1,4 @@
-.modal-overlay {
+﻿.modal-overlay {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.2);
@@ -8,7 +8,6 @@
   z-index: 1000;
   padding: 1rem;
   backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
   animation: modal-fade 0.15s ease;
 }
 
@@ -143,8 +142,7 @@ padding: 1.2rem;
   align-items: stretch;
   padding: 0;
   background: rgba(0, 0, 0, .15);
-      backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
 }
 
 .modal-sidebar {
