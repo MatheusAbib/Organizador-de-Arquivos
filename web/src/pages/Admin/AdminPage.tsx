@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   FiAlertTriangle,
   FiAward,
@@ -42,10 +42,14 @@ import {
   validarObrigatorio,
   validarSenhaOpcional
 } from '@/utils/validacao'
+import { AdminMonitoramento } from './AdminMonitoramento'
+import { AdminConfiguracoes } from './AdminConfiguracoes'
 import './AdminPage.css'
+import './AdminComplementar.css'
 
 export function AdminPage() {
   const toast = useToast()
+  const [aba, setAba] = useState<'geral' | 'usuarios' | 'configuracoes'>('geral')
 
   const [usuarios, setUsuarios] = useState<UsuarioAdmin[]>([])
   const [arquivos, setArquivos] = useState<Arquivo[]>([])
@@ -261,7 +265,7 @@ export function AdminPage() {
 
   if (carregando) {
     return (
-      <AppLayout>
+      <AppLayout fundoDecorativo>
         <Spinner centralizado mensagem="Carregando painel..." />
       </AppLayout>
     )
@@ -269,7 +273,7 @@ export function AdminPage() {
 
   if (erro) {
     return (
-      <AppLayout>
+      <AppLayout fundoDecorativo>
         <EstadoVazio
           icone={<FiRefreshCw />}
           titulo="Algo deu errado"
@@ -285,7 +289,7 @@ export function AdminPage() {
   }
 
   return (
-    <AppLayout>
+    <AppLayout fundoDecorativo>
       <div className="admin-shell">
         <header className="admin-header">
           <div>
@@ -306,7 +310,21 @@ export function AdminPage() {
           </Button>
         </header>
 
-        <div className="admin-stats">
+        <nav className="admin-abas" aria-label="Seções administrativas">
+          <button type="button" className={aba === 'geral' ? 'ativo' : ''} onClick={() => setAba('geral')}>
+            <FiHardDrive /> Visão geral
+          </button>
+          <button type="button" className={aba === 'usuarios' ? 'ativo' : ''} onClick={() => setAba('usuarios')}>
+            <FiUsers /> Usuários
+          </button>
+          <button type="button" className={aba === 'configuracoes' ? 'ativo' : ''} onClick={() => setAba('configuracoes')}>
+            <FiEdit2 /> Configurações
+          </button>
+        </nav>
+
+        {aba === 'geral' && (
+          <>
+            <div className="admin-stats">
           <StatCard icone={<FiUsers />} label="Usuários" valor={usuarios.length} cor="#4299e1" />
           <StatCard icone={<FiFile />} label="Arquivos" valor={arquivos.length} cor="#48bb78" />
           <StatCard icone={<FiFolder />} label="Pastas" valor={pastas.length} cor="#ed8936" />
@@ -318,6 +336,13 @@ export function AdminPage() {
           />
         </div>
 
+                    <AdminMonitoramento />
+          </>
+        )}
+
+        {aba === 'configuracoes' && <AdminConfiguracoes />}
+
+        {aba === 'usuarios' && (
         <div className="admin-bloco">
           <div className="admin-bloco-cabecalho">
             <h2 className="admin-bloco-titulo">
@@ -445,11 +470,12 @@ export function AdminPage() {
             opcoesItensPorPagina={[10, 20, 30, 50]}
           />
         </div>
+        )}
       </div>
 
       <Modal
         open={!!usuarioSelecionado}
-        onClose={fecharModalUsuario}
+        onClose={() => { if (!salvando) fecharModalUsuario() }}
         title={modoEdicao ? 'Editar usuário' : 'Detalhes do usuário'}
         icon={modoEdicao ? <FiEdit2 /> : <FiUser />}
         size="sm"
@@ -472,6 +498,7 @@ export function AdminPage() {
               </Button>
               <Button
                 onClick={salvarEdicao}
+                icon={<FiCheckCircle />}
                 loading={salvando}
                 loadingText="Salvando..."
                 disabled={!validacaoEdicao.valido}
@@ -492,7 +519,7 @@ export function AdminPage() {
         }
       >
         {usuarioSelecionado && !modoEdicao && (
-          <div className="admin-perfil">
+          <div className="admin-perfil modal-form">
             <div className="admin-perfil-avatar">
               <FiUser />
             </div>
@@ -612,7 +639,7 @@ export function AdminPage() {
 
       <Modal
         open={!!usuarioInativando}
-        onClose={() => setUsuarioInativando(null)}
+        onClose={() => { if (!inativando) setUsuarioInativando(null) }}
         title="Inativar usuário"
         icon={<FiAlertTriangle />}
         size="sm"
@@ -628,6 +655,7 @@ export function AdminPage() {
             <Button
               variant="danger"
               onClick={confirmarInativar}
+              icon={<FiXCircle />}
               loading={inativando}
               loadingText="Inativando..."
               disabled={!validacaoInativar.valido}
@@ -672,7 +700,7 @@ export function AdminPage() {
 
       <Modal
         open={!!confirmacao}
-        onClose={() => setConfirmacao(null)}
+        onClose={() => { if (!executando) setConfirmacao(null) }}
         title={confirmacao?.titulo ?? ''}
         icon={<FiAlertTriangle />}
         size="sm"
@@ -688,6 +716,7 @@ export function AdminPage() {
             <Button
               variant={confirmacao?.variante ?? 'primary'}
               onClick={executarConfirmacao}
+              icon={<FiCheckCircle />}
               loading={executando}
               loadingText="Processando..."
             >
@@ -696,7 +725,7 @@ export function AdminPage() {
           </>
         }
       >
-        <p>{confirmacao?.mensagem}</p>
+        <p className="modal-form-descricao">{confirmacao?.mensagem}</p>
       </Modal>
     </AppLayout>
   )

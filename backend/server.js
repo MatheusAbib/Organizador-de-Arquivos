@@ -23,7 +23,7 @@ app.use(cors({
     allowedHeaders: ['Content-Type', 'Authorization', 'usuario-id']
 }));
 
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 
 
@@ -1274,6 +1274,8 @@ app.delete('/api/admin/usuarios/:id', authMiddleware, adminMiddleware, async (re
     }
 });
 
+app.use('/api/admin', require('./routes/administracao')(pool, authMiddleware, adminMiddleware));
+
 app.get('/favicon.ico', async (req, res) => {
     try {
         const [config] = await pool.query(
@@ -1283,7 +1285,7 @@ app.get('/favicon.ico', async (req, res) => {
         if (config.length > 0 && config[0].favicon && config[0].favicon.length > 0) {
             const updatedAt = config[0].updated_at.getTime();
             
-            res.setHeader('Content-Type', 'image/x-icon');
+            res.setHeader('Content-Type', config[0].favicon.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')) ? 'image/png' : 'image/x-icon');
             res.setHeader('Cache-Control', 'no-cache, must-revalidate'); 
             res.setHeader('ETag', `"${updatedAt}"`); 
             res.setHeader('Last-Modified', new Date(updatedAt).toUTCString());

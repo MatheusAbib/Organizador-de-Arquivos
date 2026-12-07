@@ -12,6 +12,8 @@ import { useOverlayCarregando } from '@/hooks/useOverlayCarregando'
 import { ModalPerfil } from './ModalPerfil'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
+import { useTema } from '@/hooks/useTema'
+import { FiMoon, FiSun } from 'react-icons/fi'
 import './MenuUsuario.css'
 
 interface MenuUsuarioProps {
@@ -26,6 +28,7 @@ export function MenuUsuario({
   acoes
 }: MenuUsuarioProps) {
   const { usuario, logout } = useAuth()
+  const { tema, alternarTema } = useTema()
   const [naoLidas, setNaoLidas] = useState(0)
   const navigate = useNavigate()
   const overlay = useOverlayCarregando()
@@ -155,6 +158,16 @@ export function MenuUsuario({
               className="menu-usuario-acoes-destino"
               id="menu-usuario-acoes-destino"
             />
+
+                        <button
+              type="button"
+              className="menu-usuario-item"
+              onClick={alternarTema}
+              role="menuitem"
+            >
+              {tema === 'escuro' ? <FiSun /> : <FiMoon />}
+              <span>{tema === 'escuro' ? 'Tema claro' : 'Tema escuro'}</span>
+            </button>
 
             <div className="menu-usuario-divisor" />
 

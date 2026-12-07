@@ -156,6 +156,7 @@
   padding: 1.85rem clamp(1.5rem, 3vw, 2.5rem);
   border: 1px solid rgba(255, 255, 255, 0.8);
   border-radius: 28px;
+  border: 1px solid var(--border-base);
   background: color-mix(in srgb, var(--bg-surface) 80%, transparent);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);

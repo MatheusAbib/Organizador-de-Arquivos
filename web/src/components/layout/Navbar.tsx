@@ -90,7 +90,7 @@ export function Navbar({ publica = false, acoes }: NavbarProps) {
           id="navbar-menu"
           className={`navbar-actions ${menuAberto ? 'navbar-actions-aberto' : ''}`}
         >
-          <BotaoTema />
+          {!exibirUsuario && <BotaoTema />}
 
           {exibirUsuario && (
             <MenuUsuario

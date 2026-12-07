@@ -9,10 +9,6 @@
   transition: all var(--transition-base);
 }
 
-.stat-card:hover {
-  border-color: var(--accent-base);
-}
-
 .stat-card-icone {
   display: flex;
   align-items: center;
