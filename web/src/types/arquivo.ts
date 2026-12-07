@@ -3,6 +3,7 @@ export type TipoArquivo =
   | 'word'
   | 'excel'
   | 'powerpoint'
+  | 'powerbi'
   | 'imagem'
   | 'texto'
   | 'video'

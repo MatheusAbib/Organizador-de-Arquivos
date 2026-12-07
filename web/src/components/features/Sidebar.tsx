@@ -32,6 +32,7 @@ interface SidebarProps {
   subpastasCompartilhadas?: Pasta[]
   pastaAtiva: number | null
   contagensArquivos: Record<number, number>
+  contagemRaiz: number
   compartilhadosComigo: CompartilhamentoRecebido[]
   compartilhadosPorMim: CompartilhamentoFeito[]
   onSelecionarPasta: (id: number | null) => void
@@ -58,6 +59,7 @@ export function Sidebar({
   subpastasCompartilhadas = [],
   pastaAtiva,
   contagensArquivos,
+  contagemRaiz,
   compartilhadosComigo,
   compartilhadosPorMim,
   onSelecionarPasta,
@@ -442,6 +444,11 @@ export function Sidebar({
 
             <FaFolderOpen className="sidebar-item-icon" />
             <span className="sidebar-item-nome">Raiz Principal</span>
+            {contagemRaiz > 0 && (
+              <span className="sidebar-item-contagem" title={`${contagemRaiz} arquivo(s)`}>
+                {contagemRaiz}
+              </span>
+            )}
           </div>
         </li>
           

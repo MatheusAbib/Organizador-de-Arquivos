@@ -19,6 +19,7 @@ export function formatoVisualizacao(arquivo: Arquivo) {
 }
 
 export function podeVisualizar(arquivo: Arquivo) {
-  return Boolean(formatoVisualizacao(arquivo)) ||
+  return ['pbix', 'pbit', 'odt', 'ott', 'ods', 'ots', 'odp', 'otp', 'odg', 'otg', 'odf'].includes(extensaoArquivo(arquivo)) ||
+    Boolean(formatoVisualizacao(arquivo)) ||
     ['imagem', 'texto', 'pdf', 'word', 'excel', 'powerpoint'].includes(arquivo.tipo_arquivo)
 }

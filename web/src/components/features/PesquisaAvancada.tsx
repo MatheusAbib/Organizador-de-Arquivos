@@ -18,7 +18,7 @@ export function correspondeFiltros(arquivo: Arquivo, filtros: FiltrosAvancados, 
   const extensao = arquivo.nome_original.includes('.') ? arquivo.nome_original.split('.').pop()?.toLowerCase() : ''
 
   return (
-    (!filtros.extensao || extensao === filtros.extensao.trim().replace(/^\./, '').toLowerCase()) &&
+    (!filtros.extensao || (extensao ?? '').includes(filtros.extensao.trim().replace(/^\./, '').toLowerCase())) &&
     (!filtros.etiqueta || etiquetas.some(e => e === filtros.etiqueta))
   )
 }

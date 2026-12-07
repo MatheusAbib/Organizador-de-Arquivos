@@ -1,5 +1,7 @@
 import { VisualizadorEspecial } from './VisualizadorEspecial'
-import { formatoVisualizacao } from '@/utils/formatosVisualizacao'
+import { formatoVisualizacao, extensaoArquivo } from '@/utils/formatosVisualizacao'
+import { VisualizadorOpenDocument } from './VisualizadorOpenDocument'
+import { VisualizadorPowerBI } from './VisualizadorPowerBI'
 import type { Arquivo } from '@/types/arquivo'
 import { VisualizadorImagem } from './VisualizadorImagem'
 import { VisualizadorTexto } from './VisualizadorTexto'
@@ -16,6 +18,20 @@ interface VisualizadorArquivoProps {
 
 export function VisualizadorArquivo({ arquivo, onClose, onBaixar }: VisualizadorArquivoProps) {
   if (!arquivo) return null
+
+  const ext = extensaoArquivo(arquivo)
+
+  if (['pbix', 'pbit'].includes(ext)) {
+    return <VisualizadorPowerBI key={arquivo.nome_arquivo} arquivo={arquivo} onClose={onClose} onBaixar={onBaixar} />
+  }
+
+  if (['ods', 'ots'].includes(ext)) {
+    return <VisualizadorExcel key={arquivo.nome_arquivo} arquivo={arquivo} onClose={onClose} onBaixar={onBaixar} />
+  }
+
+  if (['odt', 'ott', 'odp', 'otp', 'odg', 'otg', 'odf'].includes(ext)) {
+    return <VisualizadorOpenDocument key={arquivo.nome_arquivo} arquivo={arquivo} onClose={onClose} onBaixar={onBaixar} />
+  }
 
   if (formatoVisualizacao(arquivo)) {
     return <VisualizadorEspecial key={arquivo.id} arquivo={arquivo} onClose={onClose} onBaixar={onBaixar} />

@@ -30,7 +30,7 @@ type Conteudo = {
 const extensoes = [
   'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif', 'ico',
   'pdf', 'txt', 'csv', 'json', 'xml', 'md', 'log',
-  'docx', 'xlsx', 'xls', 'pptx'
+  'docx', 'xlsx', 'xls', 'pptx', 'odt', 'ott', 'ods', 'ots', 'odp', 'otp', 'odg', 'otg', 'odf', 'pbix', 'pbit'
 ]
 
 function tipoVisualizador(arquivo: Arquivo): ArquivoVisualizador['tipo_arquivo'] {
@@ -41,6 +41,7 @@ function tipoVisualizador(arquivo: Arquivo): ArquivoVisualizador['tipo_arquivo']
   if (ext === 'docx') return 'word'
   if (['xlsx', 'xls'].includes(ext)) return 'excel'
   if (ext === 'pptx') return 'powerpoint'
+  if (['pbix', 'pbit'].includes(ext)) return 'powerbi'
 
   return 'texto'
 }

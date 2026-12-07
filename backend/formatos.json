@@ -57,6 +57,16 @@
     ]
   },
   {
+    "id": "powerbi",
+    "label": "Power BI",
+    "cor": "#E5B800",
+    "icone": "FiBarChart2",
+    "extensoes": [
+      "pbix",
+      "pbit"
+    ]
+  },
+  {
     "id": "imagem",
     "label": "Imagens",
     "cor": "#48bb78",

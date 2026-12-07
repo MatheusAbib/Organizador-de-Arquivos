@@ -1,9 +1,9 @@
-import { FiArchive, FiBookOpen, FiBox, FiCode, FiDatabase, FiDisc, FiFile, FiFileText, FiImage, FiList, FiMusic, FiPackage, FiPenTool, FiShield, FiType, FiVideo } from 'react-icons/fi'
+import { FiBarChart2, FiArchive, FiBookOpen, FiBox, FiCode, FiDatabase, FiDisc, FiFile, FiFileText, FiImage, FiList, FiMusic, FiPackage, FiPenTool, FiShield, FiType, FiVideo } from 'react-icons/fi'
 import { FaFileExcel, FaFilePdf, FaFilePowerpoint, FaFileWord } from 'react-icons/fa'
 import type { TipoArquivo } from '@/types/arquivo'
 import formatos from './formatos.json'
 
-const icones = { FaFilePdf, FaFileWord, FaFileExcel, FaFilePowerpoint, FiImage, FiVideo, FiMusic, FiArchive, FiCode, FiList, FiDatabase, FiPenTool, FiBox, FiType, FiBookOpen, FiPackage, FiDisc, FiShield, FiFile, FiFileText }
+const icones = { FiBarChart2, FaFilePdf, FaFileWord, FaFileExcel, FaFilePowerpoint, FiImage, FiVideo, FiMusic, FiArchive, FiCode, FiList, FiDatabase, FiPenTool, FiBox, FiType, FiBookOpen, FiPackage, FiDisc, FiShield, FiFile, FiFileText }
 
 export const catalogoFormatos = formatos.map(formato => ({
   ...formato,

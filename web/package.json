@@ -11,8 +11,11 @@
   },
   "dependencies": {
     "@react-oauth/google": "^0.13.5",
+    "ag-psd": "^34.2.4",
     "axios": "^1.20.0",
+    "cfb": "^1.2.2",
     "epubjs": "^0.3.93",
+    "fflate": "^0.8.4",
     "highlight.js": "^11.12.0",
     "libarchive.js": "^2.0.2",
     "mammoth": "^1.13.0",

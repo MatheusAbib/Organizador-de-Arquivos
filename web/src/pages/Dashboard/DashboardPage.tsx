@@ -1338,6 +1338,7 @@ function mudarFileiras(novasFileiras: number) {
           subpastasCompartilhadas={subpastasCompartilhadas}
           pastaAtiva={pastaAtiva}
           contagensArquivos={contagensArquivosPorPasta}
+          contagemRaiz={todosArquivos.filter(a => a.pasta_id === null).length}
           compartilhadosComigo={compartilhadosComigo}
           compartilhadosPorMim={compartilhadosPorMim}
           onSelecionarPasta={(id) => {
