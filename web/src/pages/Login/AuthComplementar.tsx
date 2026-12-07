@@ -1,7 +1,7 @@
 import { TemaContext } from '@/contexts/TemaContext'
 import { useState, useEffect, useRef, useContext, type FormEvent } from 'react'
 import { BotaoGoogle } from '@/components/ui/BotaoGoogle'
-import { FiMail, FiLock, FiArrowLeft, FiCheck, FiClock, FiSend, FiCheckCircle } from 'react-icons/fi'
+import { FiMail, FiLock, FiArrowLeft, FiCheck, FiClock, FiSend, FiCheckCircle, FiEye, FiEyeOff, FiCircle } from 'react-icons/fi'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
@@ -236,9 +236,14 @@ export function RedefinirSenhaPage() {
   const [senha, setSenha] = useState('')
   const [confirmacao, setConfirmacao] = useState('')
   const [carregando, setCarregando] = useState(false)
+  const [mostrarSenha, setMostrarSenha] = useState(false)
+  const [mostrarConfirmacao, setMostrarConfirmacao] = useState(false)
 
   useEffect(() => {
     let ativo = true
+
+    setValidando(true)
+    setValido(false)
 
     api.post('/auth/validar-recuperacao', { token })
       .then(() => {
@@ -256,10 +261,16 @@ export function RedefinirSenhaPage() {
     }
   }, [token])
 
-  const senhaValida =
-    senha.length >= 6 &&
-    new TextEncoder().encode(senha).length <= 72 &&
-    senha === confirmacao
+  const tamanhoValido = senha.length >= 6
+  const limiteValido = new TextEncoder().encode(senha).length <= 72
+  const senhasIguais = senha.length > 0 && senha === confirmacao
+  const senhaValida = tamanhoValido && limiteValido && senhasIguais
+
+  const requisitos = [
+    { texto: 'Mínimo de 6 caracteres', valido: tamanhoValido },
+    { texto: 'Dentro do limite de tamanho', valido: senha.length > 0 && limiteValido },
+    { texto: 'As senhas coincidem', valido: senhasIguais }
+  ]
 
   async function redefinir(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -284,23 +295,39 @@ export function RedefinirSenhaPage() {
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout fundoDecorativo painelPublico>
       <section className="auth-redefinir">
         <div className="auth-redefinir-card">
-          <div className="auth-recuperacao-icone">
-            <FiLock />
-          </div>
+          <header className="auth-redefinir-cabecalho">
+            <div className="auth-recuperacao-icone">
+              <FiLock />
+            </div>
 
-          <h1>Redefinir senha</h1>
+            <span className="auth-redefinir-legenda">
+              RECUPERAÇÃO DE ACESSO
+            </span>
+
+            <h1>Redefinir senha</h1>
+
+            {!validando && valido && (
+              <p>Cadastre uma nova senha para acessar sua conta.</p>
+            )}
+          </header>
 
           {validando ? (
-            <p>Validando link de recuperação...</p>
+            <div className="auth-redefinir-estado">
+              <span className="auth-redefinir-loader" />
+              <p>Validando link de recuperação...</p>
+            </div>
           ) : !valido ? (
             <>
-              <p>
-                Este link é inválido ou expirou.
-                Solicite um novo link na tela de login.
-              </p>
+              <div className="auth-recuperacao-aviso">
+                <FiClock />
+                <div>
+                  <strong>Link inválido ou expirado</strong>
+                  <span>Solicite um novo link na tela de login.</span>
+                </div>
+              </div>
 
               <Button
                 type="button"
@@ -317,33 +344,65 @@ export function RedefinirSenhaPage() {
               className="auth-recuperacao-form"
               onSubmit={redefinir}
             >
-              <p>Cadastre uma nova senha para acessar sua conta.</p>
+              <div className="auth-redefinir-campo">
+                <Input
+                  label="Nova senha"
+                  type={mostrarSenha ? 'text' : 'password'}
+                  icon={<FiLock />}
+                  placeholder="Digite sua nova senha"
+                  value={senha}
+                  onChange={(event) => setSenha(event.target.value)}
+                  autoComplete="new-password"
+                  disabled={carregando}
+                />
 
-              <Input
-                label="Nova senha"
-                type="password"
-                icon={<FiLock />}
-                value={senha}
-                onChange={(event) => setSenha(event.target.value)}
-                autoComplete="new-password"
-                hint="Mínimo de 6 caracteres"
-                disabled={carregando}
-              />
+                <button
+                  type="button"
+                  className="auth-redefinir-visibilidade"
+                  aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
+                  aria-pressed={mostrarSenha}
+                  onClick={() => setMostrarSenha(!mostrarSenha)}
+                >
+                  {mostrarSenha ? <FiEyeOff /> : <FiEye />}
+                </button>
+              </div>
 
-              <Input
-                label="Confirmar nova senha"
-                type="password"
-                icon={<FiLock />}
-                value={confirmacao}
-                onChange={(event) => setConfirmacao(event.target.value)}
-                autoComplete="new-password"
-                error={
-                  confirmacao && senha !== confirmacao
-                    ? 'As senhas não coincidem'
-                    : undefined
-                }
-                disabled={carregando}
-              />
+              <div className="auth-redefinir-campo">
+                <Input
+                  label="Confirmar nova senha"
+                  type={mostrarConfirmacao ? 'text' : 'password'}
+                  icon={<FiLock />}
+                  placeholder="Digite novamente sua senha"
+                  value={confirmacao}
+                  onChange={(event) => setConfirmacao(event.target.value)}
+                  autoComplete="new-password"
+                  disabled={carregando}
+                />
+
+                <button
+                  type="button"
+                  className="auth-redefinir-visibilidade"
+                  aria-label={mostrarConfirmacao ? 'Ocultar confirmação' : 'Mostrar confirmação'}
+                  aria-pressed={mostrarConfirmacao}
+                  onClick={() => setMostrarConfirmacao(!mostrarConfirmacao)}
+                >
+                  {mostrarConfirmacao ? <FiEyeOff /> : <FiEye />}
+                </button>
+              </div>
+
+              <div className="auth-redefinir-requisitos" aria-live="polite">
+                <strong>Requisitos da senha</strong>
+
+                {requisitos.map(requisito => (
+                  <div
+                    key={requisito.texto}
+                    className={`auth-redefinir-requisito${requisito.valido ? ' requisito-valido' : ''}`}
+                  >
+                    {requisito.valido ? <FiCheckCircle /> : <FiCircle />}
+                    <span>{requisito.texto}</span>
+                  </div>
+                ))}
+              </div>
 
               <Button
                 type="submit"
@@ -356,6 +415,16 @@ export function RedefinirSenhaPage() {
               >
                 Redefinir senha
               </Button>
+
+              <button
+                type="button"
+                className="auth-redefinir-voltar"
+                onClick={() => navigate('/login', { replace: true })}
+                disabled={carregando}
+              >
+                <FiArrowLeft />
+                Voltar para o login
+              </button>
             </form>
           )}
         </div>

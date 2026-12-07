@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { FiDownload, FiLock, FiFile, FiFolder, FiUser, FiClock, FiShield, FiAlertCircle, FiEye, FiEyeOff } from 'react-icons/fi'
+import { FiDownload, FiLock, FiFile, FiUser, FiClock, FiShield, FiAlertCircle, FiEye, FiEyeOff } from 'react-icons/fi'
 import { Button } from '@/components/ui/Button'
+import { AuthLayout } from '@/components/layout/AuthLayout'
+import { catalogoFormatos, obterEstiloTipo } from '@/utils/tiposArquivo'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/hooks/useToast'
 import '@/components/layout/AppLayout.css'
@@ -42,43 +44,169 @@ export function LinkPublico() {
       toast.sucesso('Download iniciado')
     } catch (e) { setErro(e instanceof Error ? e.message : 'Não foi possível baixar') } finally { setOcupado(false) }
   }
-  return <main className="link-publico app-layout-decorado">
-    <div className="app-layout-desenhos" aria-hidden="true" />
-    <div className="link-publico-marca"><FiFolder /> Organizador de Arquivos</div>
-    <section className="link-publico-card">
-      <div className="link-publico-icone"><FiFile /></div>
-      <h1>Arquivo compartilhado</h1>
-      {carregando ? <p role="status">Carregando arquivo...</p> : info ? <>
-        <div className="link-publico-responsavel"><FiUser /><span>Compartilhado por <strong>{info.responsavel}</strong></span></div>
-        <div className="link-publico-arquivo"><FiFile /><div><strong>{info.nome_original}</strong><small>{new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(info.tamanho / (info.tamanho >= 1048576 ? 1048576 : 1024))} {info.tamanho >= 1048576 ? 'MB' : 'KB'}</small></div></div>
-        <div className="link-publico-meta"><span><FiClock /> Válido até {new Date(info.expira_em).toLocaleString('pt-BR')}</span><span><FiShield /> {info.protegido ? 'Protegido por senha' : 'Sem senha'}</span></div>
-        <form onSubmit={e => { e.preventDefault(); void baixar() }}>
-          {!!info.protegido && (
-  <div className="link-publico-senha">
-    <Input
-      label="Senha de acesso"
-      type={mostrarSenha ? 'text' : 'password'}
-      placeholder="Digite a senha"
-      icon={<FiLock />}
-      value={senha}
-      disabled={ocupado}
-      onChange={e => setSenha(e.target.value)}
-    />
-    <button
-      type="button"
-      className="link-publico-senha-toggle"
-      aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
-      aria-pressed={mostrarSenha}
-      onClick={() => setMostrarSenha(v => !v)}
-    >
-      {mostrarSenha ? <FiEyeOff /> : <FiEye />}
-    </button>
-  </div>
-)}
-          {erro && <div className="link-publico-erro" role="alert"><FiAlertCircle />{erro}</div>}
-          <Button type="submit" icon={<FiDownload />} disabled={ocupado || (!!info.protegido && !senha)} loading={ocupado} loadingText="Baixando...">Baixar arquivo</Button>
-        </form>
-      </> : <div className="link-publico-erro" role="alert"><FiAlertCircle />{erro}</div>}
-    </section>
-  </main>
+  const extensao = info?.nome_original.split('.').pop()?.toLowerCase() ?? ''
+  const formato = catalogoFormatos.find(item => item.extensoes.includes(extensao))
+  const estilo = obterEstiloTipo(formato?.id ?? 'outros')
+
+  const tamanho = info
+    ? `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(info.tamanho / (info.tamanho >= 1048576 ? 1048576 : 1024))} ${info.tamanho >= 1048576 ? 'MB' : 'KB'}`
+    : ''
+
+  return (
+    <AuthLayout fundoDecorativo painelPublico>
+      <div className="pasta-publica-pagina arquivo-publico-pagina">
+        <section className="link-publico-card pasta-publica-card arquivo-publico-card">
+          <header className="pasta-publica-cabecalho">
+            <div
+              className="pasta-publica-simbolo"
+              style={info ? {
+                color: estilo.cor,
+                background: `${estilo.cor}12`,
+                borderColor: `${estilo.cor}35`
+              } : undefined}
+            >
+              {info ? estilo.icone : <FiFile />}
+            </div>
+
+            <div className="pasta-publica-identificacao">
+              <span className="pasta-publica-legenda">
+                ARQUIVO COMPARTILHADO
+              </span>
+
+              <h1>{info?.nome_original ?? 'Arquivo compartilhado'}</h1>
+
+              {info && (
+                <div className="link-publico-responsavel">
+                  <FiUser />
+                  <span>
+                    Compartilhado por <strong>{info.responsavel}</strong>
+                  </span>
+                </div>
+              )}
+            </div>
+          </header>
+
+          {carregando ? (
+            <div className="arquivo-publico-carregando" role="status">
+              <span className="arquivo-publico-loader" />
+              Carregando arquivo...
+            </div>
+          ) : info ? (
+            <>
+              <div className="arquivo-publico-detalhes">
+                <div className="arquivo-publico-detalhe">
+                  <span>Formato do arquivo</span>
+                  <strong style={{ color: estilo.cor }}>
+                    {extensao.toUpperCase() || estilo.label}
+                  </strong>
+                </div>
+
+                <div className="arquivo-publico-detalhe">
+                  <span>Tamanho</span>
+                  <strong>{tamanho}</strong>
+                </div>
+              </div>
+
+              <div className="pasta-publica-informacoes">
+                <div className="pasta-publica-informacao">
+                  <div className="pasta-publica-informacao-icone">
+                    <FiClock />
+                  </div>
+
+                  <div>
+                    <span>Validade do compartilhamento</span>
+                    <strong>
+                      {info.expira_em
+                        ? new Date(info.expira_em).toLocaleString('pt-BR')
+                        : 'Sem prazo de validade'}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="pasta-publica-informacao">
+                  <div className="pasta-publica-informacao-icone">
+                    <FiShield />
+                  </div>
+
+                  <div>
+                    <span>Proteção de acesso</span>
+                    <strong>
+                      {info.protegido ? 'Protegido por senha' : 'Sem senha'}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              <form
+                className="arquivo-publico-form"
+                onSubmit={event => {
+                  event.preventDefault()
+                  void baixar()
+                }}
+              >
+                {!!info.protegido && (
+                  <div className="arquivo-publico-protecao">
+                    <div className="arquivo-publico-protecao-titulo">
+                      <FiLock />
+                      <div>
+                        <strong>Arquivo protegido</strong>
+                        <span>Informe a senha para realizar o download.</span>
+                      </div>
+                    </div>
+
+                    <div className="link-publico-senha">
+                      <Input
+                        label="Senha de acesso"
+                        type={mostrarSenha ? 'text' : 'password'}
+                        placeholder="Digite a senha de acesso"
+                        icon={<FiLock />}
+                        value={senha}
+                        disabled={ocupado}
+                        onChange={event => setSenha(event.target.value)}
+                      />
+
+                      <button
+                        type="button"
+                        className="link-publico-senha-toggle"
+                        aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
+                        aria-pressed={mostrarSenha}
+                        onClick={() => setMostrarSenha(valor => !valor)}
+                      >
+                        {mostrarSenha ? <FiEyeOff /> : <FiEye />}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {erro && (
+                  <div className="link-publico-erro" role="alert">
+                    <FiAlertCircle />
+                    {erro}
+                  </div>
+                )}
+
+                <div className="pasta-publica-download">
+                  <Button
+                    type="submit"
+                    icon={<FiDownload />}
+                    fullWidth
+                    disabled={ocupado || (!!info.protegido && !senha)}
+                    loading={ocupado}
+                    loadingText="Baixando..."
+                  >
+                    Baixar arquivo
+                  </Button>
+                </div>
+              </form>
+            </>
+          ) : (
+            <div className="link-publico-erro" role="alert">
+              <FiAlertCircle />
+              {erro}
+            </div>
+          )}
+        </section>
+      </div>
+    </AuthLayout>
+  )
 }

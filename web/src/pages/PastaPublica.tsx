@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { FiFolder, FiUser, FiClock, FiEye, FiDownload, FiShield, FiAlertCircle, FiChevronRight } from 'react-icons/fi'
 import { Button } from '@/components/ui/Button'
+import { AuthLayout } from '@/components/layout/AuthLayout'
 import { IconeTipoArquivo } from '@/components/features/IconeTipoArquivo'
 import { VisualizadorArquivo } from '@/components/features/VisualizadorArquivo'
 import type { Arquivo as ArquivoVisualizador } from '@/types/arquivo'
@@ -154,40 +155,75 @@ export function PastaPublica() {
   }
 
   return (
-    <main className="link-publico app-layout-decorado pasta-publica">
-      <div className="app-layout-desenhos" aria-hidden="true" />
+    <AuthLayout fundoDecorativo painelPublico>
+      <div className="pasta-publica pasta-publica-pagina">
+        <section className="link-publico-card pasta-publica-card">
+          <header className="pasta-publica-cabecalho">
+            <div className="pasta-publica-simbolo">
+              <FiFolder />
+            </div>
 
-      <div className="link-publico-marca">
-        <FiFolder /> Organizador de Arquivos
-      </div>
-
-      <section className="link-publico-card pasta-publica-card">
-        <div className="link-publico-icone"><FiFolder /></div>
-        <h1>{conteudo?.nome ?? 'Pasta compartilhada'}</h1>
+            <div className="pasta-publica-identificacao">
+              <span className="pasta-publica-legenda">
+                PASTA COMPARTILHADA
+              </span>
+              <h1>{conteudo?.nome ?? 'Pasta compartilhada'}</h1>
+              {conteudo && (
+                <div className="link-publico-responsavel">
+                  <FiUser />
+                  <span>Compartilhado por <strong>{conteudo.responsavel}</strong></span>
+                </div>
+              )}
+            </div>
+          </header>
 
         {carregando ? (
           <p role="status">Carregando conteúdo...</p>
         ) : conteudo ? (
           <>
-            <div className="link-publico-responsavel">
-              <FiUser />
-              <span>Compartilhado por <strong>{conteudo.responsavel}</strong></span>
+            <div className="pasta-publica-informacoes">
+              <div className="pasta-publica-informacao">
+                <div className="pasta-publica-informacao-icone">
+                  <FiClock />
+                </div>
+                <div>
+                  <span>Validade do compartilhamento</span>
+                  <strong>
+                    {conteudo.expira_em
+                      ? new Date(conteudo.expira_em).toLocaleString('pt-BR')
+                      : 'Sem prazo de validade'}
+                  </strong>
+                </div>
+              </div>
+
+              <div className="pasta-publica-informacao">
+                <div className="pasta-publica-informacao-icone">
+                  <FiShield />
+                </div>
+                <div>
+                  <span>Permissões de acesso</span>
+                  <strong>
+                    {conteudo.permitir_download
+                      ? 'Visualização e download'
+                      : 'Somente visualização'}
+                  </strong>
+                </div>
+              </div>
             </div>
 
-            <div className="link-publico-meta pasta-publica-meta">
-              <span>
-                <FiClock />
-                {conteudo.expira_em
-                  ? `Válido até ${new Date(conteudo.expira_em).toLocaleString('pt-BR')}`
-                  : 'Sem prazo de validade'}
-              </span>
-              <span>
-                <FiShield />
-                {conteudo.permitir_download ? 'Visualização e download' : 'Somente visualização'}
-              </span>
+            <div className="pasta-publica-conteudo-titulo">
+              <div>
+                <h2>Conteúdo da pasta</h2>
+                <span>
+                  {conteudo.pastas.length} {conteudo.pastas.length === 1 ? 'pasta' : 'pastas'}
+                  {' · '}
+                  {conteudo.arquivos.length} {conteudo.arquivos.length === 1 ? 'arquivo' : 'arquivos'}
+                </span>
+              </div>
             </div>
 
             <nav className="pasta-publica-caminho" aria-label="Caminho da pasta">
+              <FiFolder className="pasta-publica-caminho-icone" />
               {conteudo.caminho.map((item, i) => (
                 <span key={item.id}>
                   {i > 0 && <FiChevronRight />}
@@ -232,7 +268,10 @@ export function PastaPublica() {
                   onClick={() => setPasta(item.id)}
                 >
                   <FiFolder />
-                  <div><strong>{item.nome}</strong><small>Pasta</small></div>
+                  <div>
+                    <strong>{item.nome}</strong>
+                    <small>Subpasta</small>
+                  </div>
                   <FiChevronRight />
                 </button>
               ))}
@@ -303,6 +342,7 @@ export function PastaPublica() {
           ? () => baixar(previa)
           : undefined}
       />
-    </main>
+      </div>
+    </AuthLayout>
   )
 }

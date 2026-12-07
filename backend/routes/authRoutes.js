@@ -185,18 +185,65 @@ module.exports = function criarRotasAuth(pool) {
                     to: [{ email: usuario.email }],
                     subject: 'Recuperação de senha | Organizador de Arquivos',
                     htmlContent: `
-                        <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:32px;color:#1e293b">
-                            <h2>Organizador de Arquivos</h2>
-                            <hr style="border:0;border-top:1px solid #e2e8f0">
-                            <h3>Recuperação de senha</h3>
-                            <p>Recebemos uma solicitação para redefinir a senha da sua conta.</p>
-                            <p>Clique no botão abaixo para cadastrar uma nova senha.</p>
-                            <a href="${link.toString()}" style="display:inline-block;background:#2563eb;color:#ffffff;padding:14px 24px;border-radius:8px;text-decoration:none">
-                                Redefinir minha senha
-                            </a>
-                            <p>Este link é válido por 15 minutos.</p>
-                            <p>Caso não tenha solicitado a recuperação, ignore este e-mail.</p>
-                        </div>
+                        <!DOCTYPE html>
+                        <html lang="pt-BR">
+                        <head>
+                            <meta charset="UTF-8">
+                            <meta name="viewport" content="width=device-width, initial-scale=1">
+                            <title>Recuperação de senha</title>
+                        </head>
+                        <body style="margin:0;padding:0;background:#f7f4ed;font-family:Arial,sans-serif;color:#302e29">
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f7f4ed">
+                                <tr>
+                                    <td align="center" style="padding:28px 12px">
+                                        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border:1px solid #ded8ca;border-radius:20px">
+                                            <tr>
+                                                <td style="padding:24px 28px;border-bottom:1px solid #e9e3d8">
+                                                    <span style="font-family:Georgia,serif;font-size:20px;font-weight:bold;color:#302e29">Organizador de Arquivos</span>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding:32px 28px">
+                                                    <p style="margin:0 0 12px;text-align:center;color:#96713b;font-size:11px;font-weight:bold;letter-spacing:2px">SEGURANÇA DA CONTA</p>
+                                                    <h1 style="margin:0 0 28px;text-align:center;font-family:Georgia,serif;font-size:30px;font-weight:normal;line-height:1.2;color:#302e29">Redefina sua senha</h1>
+                                                    <p style="margin:0 0 16px;font-size:14px;line-height:1.8;color:#57534c">Recebemos uma solicitação para redefinir a senha da sua conta no Organizador de Arquivos.</p>
+                                                    <p style="margin:0 0 24px;font-size:14px;line-height:1.8;color:#57534c">Para cadastrar uma nova senha, utilize o botão abaixo.</p>
+
+                                                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                                                        <tr>
+                                                            <td align="center" bgcolor="#96713b" style="border-radius:10px">
+                                                                <a href="${link.toString()}" style="display:block;padding:16px 12px;color:#ffffff;font-size:14px;font-weight:bold;text-decoration:none;border-radius:10px">Redefinir minha senha</a>
+                                                            </td>
+                                                        </tr>
+                                                    </table>
+
+                                                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:24px;background:#f8f4eb;border:1px solid #e6dccb;border-radius:10px">
+                                                        <tr>
+                                                            <td style="padding:18px">
+                                                                <strong style="font-size:13px;color:#876331">Link válido por 15 minutos</strong>
+                                                                <p style="margin:8px 0 0;font-size:12px;line-height:1.7;color:#756b5b">Após esse período, será necessário solicitar um novo link de recuperação.</p>
+                                                            </td>
+                                                        </tr>
+                                                    </table>
+
+                                                    <p style="margin:24px 0 0;font-size:13px;line-height:1.8;color:#68645d">Se você não solicitou a redefinição, ignore este e-mail. Sua senha permanecerá inalterada.</p>
+
+                                                    <p style="margin:20px 0 8px;font-size:11px;color:#68645d">Se o botão não funcionar, copie o endereço abaixo:</p>
+                                                    <a href="${link.toString()}" style="font-size:11px;line-height:1.7;color:#96713b;word-break:break-all">${link.toString()}</a>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td align="center" style="padding:24px;border-top:1px solid #e9e3d8;background:#fcfaf6;border-radius:0 0 20px 20px">
+                                                    <strong style="font-family:Georgia,serif;font-size:14px;color:#57534c">Organizador de Arquivos</strong>
+                                                    <p style="margin:8px 0 0;font-size:11px;color:#827b70">Mensagem automática de segurança.</p>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+                        </body>
+                        </html>
                     `
                 })
             })

@@ -82,18 +82,47 @@ export function BotaoGoogle({
     }
 
     callbackAtivo = receber
-    elemento.replaceChildren()
 
-    google.renderButton(elemento, {
-      theme,
-      shape,
-      size,
-      text,
-      logo_alignment,
-      width
-    })
+    let ultimaLargura = 0
+    let frame = 0
+
+    const renderizar = () => {
+      const disponivel = Math.floor(elemento.clientWidth)
+
+      if (disponivel <= 0) return
+
+      const largura = Math.min(disponivel, width ?? 400, 400)
+
+      if (largura === ultimaLargura) return
+
+      ultimaLargura = largura
+
+      elemento.replaceChildren()
+
+      google.renderButton(elemento, {
+        theme,
+        shape,
+        size,
+        text,
+        logo_alignment,
+        width: largura
+      })
+    }
+
+    const atualizar = () => {
+      window.cancelAnimationFrame(frame)
+      frame = window.requestAnimationFrame(renderizar)
+    }
+
+    const observer = new ResizeObserver(atualizar)
+
+    observer.observe(elemento)
+
+    atualizar()
 
     return () => {
+      observer.disconnect()
+      window.cancelAnimationFrame(frame)
       elemento.replaceChildren()
 
       if (callbackAtivo === receber) {
@@ -111,5 +140,18 @@ export function BotaoGoogle({
     width
   ])
 
-  return <div ref={container} />
+  return (
+    <div
+      ref={container}
+      style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        width: '100%',
+        minWidth: 0,
+        maxWidth: '100%',
+        boxSizing: 'border-box'
+      }}
+    />
+  )
 }
