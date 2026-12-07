@@ -1,45 +1,14 @@
-﻿import {
-  FiFileText,
-  FiImage,
-  FiVideo,
-  FiGrid,
-  FiArchive
-} from 'react-icons/fi'
-import {
-  FaFilePdf,
-  FaFileWord,
-  FaFileExcel,
-  FaFilePowerpoint
-} from 'react-icons/fa'
+import { FiFilter, FiChevronDown } from 'react-icons/fi'
 import './FiltrosTipo.css'
 
-export type TipoFiltro =
-  | 'todos'
-  | 'pdf'
-  | 'word'
-  | 'excel'
-  | 'powerpoint'
-  | 'imagem'
-  | 'texto'
-  | 'video'
-  | 'outros'
+import type { TipoArquivo } from '@/types/arquivo'
+import { catalogoFormatos } from '@/utils/tiposArquivo'
 
-interface FiltroOpcao {
-  id: TipoFiltro
-  label: string
-  icone: React.ReactNode
-}
+export type TipoFiltro = 'todos' | TipoArquivo
 
-const filtros: FiltroOpcao[] = [
-  { id: 'todos', label: 'Raiz', icone: <FiGrid /> },
-  { id: 'pdf', label: 'PDF', icone: <FaFilePdf /> },
-  { id: 'word', label: 'Word', icone: <FaFileWord /> },
-  { id: 'excel', label: 'Excel', icone: <FaFileExcel /> },
-  { id: 'powerpoint', label: 'PowerPoint', icone: <FaFilePowerpoint /> },
-  { id: 'imagem', label: 'Imagens', icone: <FiImage /> },
-  { id: 'texto', label: 'Texto', icone: <FiFileText /> },
-  { id: 'video', label: 'Vídeos', icone: <FiVideo /> },
-  { id: 'outros', label: 'Outros', icone: <FiArchive /> }
+const filtros: { id: TipoFiltro; label: string }[] = [
+  { id: 'todos', label: 'Todos os formatos' },
+  ...catalogoFormatos.map(({ id, label }) => ({ id, label }))
 ]
 
 interface FiltrosTipoProps {
@@ -50,28 +19,16 @@ interface FiltrosTipoProps {
 
 export function FiltrosTipo({ ativo, onChange, contagens }: FiltrosTipoProps) {
   return (
-    <div className="filtros-tipo" role="tablist" aria-label="Filtrar por tipo">
-      {filtros.map((filtro) => {
-        const contagem = contagens?.[filtro.id]
-        const isAtivo = ativo === filtro.id
-
-        return (
-          <button
-            key={filtro.id}
-            type="button"
-            role="tab"
-            aria-selected={isAtivo}
-            className={`filtros-tipo-btn ${isAtivo ? 'filtros-tipo-btn-ativo' : ''}`}
-            onClick={() => onChange(filtro.id)}
-          >
-            <span className="filtros-tipo-icone">{filtro.icone}</span>
-            <span className="filtros-tipo-label">{filtro.label}</span>
-            {typeof contagem === 'number' && (
-              <span className="filtros-tipo-contagem">{contagem}</span>
-            )}
-          </button>
-        )
-      })}
+    <div className="filtros-tipo">
+      <FiFilter className="filtros-tipo-icone" aria-hidden="true" />
+      <select aria-label="Filtrar por formato" value={ativo} onChange={e => onChange(e.target.value as TipoFiltro)}>
+        {filtros.map(filtro => (
+          <option key={filtro.id} value={filtro.id}>
+            {filtro.label}{contagens ? ` (${contagens[filtro.id] ?? 0})` : ''}
+          </option>
+        ))}
+      </select>
+      <FiChevronDown className="filtros-tipo-seta" aria-hidden="true" />
     </div>
   )
 }

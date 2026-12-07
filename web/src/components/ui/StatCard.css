@@ -6,7 +6,6 @@
   background: var(--bg-surface);
   border: 1px solid var(--border-base);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-sm);
   transition: all var(--transition-base);
 }
 

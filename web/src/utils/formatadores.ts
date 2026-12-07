@@ -1,4 +1,4 @@
-﻿export function formatarTamanho(bytes: number): string {
+export function formatarTamanho(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
@@ -14,5 +14,5 @@ export function formatarData(iso: string): string {
 }
 
 export function obterUrlArquivo(nomeArquivo: string): string {
-  return `/uploads/${nomeArquivo}`
+  return `/uploads/${encodeURIComponent(nomeArquivo)}`
 }

@@ -1,0 +1,155 @@
+:root {
+  --fundo-linha: color-mix(in srgb, var(--accent-base) 16%, transparent);
+  --fundo-linha-secundaria: color-mix(in srgb, var(--accent-base) 11%, transparent);
+  --fundo-ponto: color-mix(in srgb, var(--accent-base) 26%, transparent);
+  --fundo-mancha: color-mix(in srgb, var(--accent-base) 11%, transparent);
+  --fundo-mancha-secundaria: color-mix(in srgb, var(--accent-base) 7%, transparent);
+}
+
+.dark {
+  --fundo-linha: color-mix(in srgb, var(--accent-base) 19%, transparent);
+  --fundo-linha-secundaria: color-mix(in srgb, var(--accent-base) 13%, transparent);
+  --fundo-ponto: color-mix(in srgb, var(--accent-base) 30%, transparent);
+  --fundo-mancha: color-mix(in srgb, var(--accent-base) 10%, transparent);
+  --fundo-mancha-secundaria: color-mix(in srgb, var(--accent-base) 6%, transparent);
+}
+
+.app-layout-desenhos::before,
+.login-pagina .login-cenario::before {
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse at 12% 40%,
+      var(--fundo-mancha),
+      transparent 38%
+    ),
+    radial-gradient(
+      ellipse at 88% 75%,
+      var(--fundo-mancha-secundaria),
+      transparent 40%
+    ),
+    repeating-radial-gradient(
+      ellipse at -15% 50%,
+      transparent 0 65px,
+      var(--fundo-linha) 66px,
+      transparent 67px 100px
+    );
+  mask-image: none;
+  opacity: .9;
+}
+
+.app-layout-desenhos::after,
+.login-pagina .login-cenario::after {
+  inset: 0;
+  background-image: radial-gradient(
+    circle,
+    var(--fundo-ponto) 1px,
+    transparent 1.5px
+  );
+  background-size: 24px 24px;
+  mask-image:
+    radial-gradient(ellipse at 8% 20%, #000, transparent 24%),
+    radial-gradient(ellipse at 94% 82%, #000, transparent 26%);
+  opacity: .8;
+}
+
+.app-layout-desenhos::after {
+  transform: rotate(-8deg) scale(1.1);
+}
+
+.footer-cta-conteudo {
+  background:
+    radial-gradient(
+      ellipse at 15% 80%,
+      var(--fundo-mancha-secundaria),
+      transparent 65%
+    ),
+    var(--footer-superficie);
+}
+
+.footer-cta-conteudo::before {
+  background: repeating-radial-gradient(
+    ellipse at 0% 120%,
+    transparent 0 55px,
+    var(--fundo-linha-secundaria) 56px,
+    transparent 57px 85px
+  );
+  mask-image: linear-gradient(90deg, #000, transparent 65%);
+  opacity: .65;
+}
+
+@media (max-width: 900px) {
+  .app-layout-decorado .app-layout-desenhos::before,
+  .login-pagina .login-cenario::before {
+    opacity: .75;
+  }
+
+  .app-layout-decorado .app-layout-desenhos::after,
+  .login-pagina .login-cenario::after {
+    background-size: 25px 25px;
+    opacity: .65;
+  }
+}
+.app-layout-decorado .app-layout-desenhos::before {
+  inset: -15%;
+  transform: rotate(-12deg) scale(1.2);
+}
+.app-layout-decorado .app-layout-desenhos {
+  --fundo-linha: color-mix(in srgb, var(--accent-base) 10%, transparent);
+  --fundo-linha-secundaria: color-mix(in srgb, var(--accent-base) 8%, transparent);
+  --fundo-ponto: color-mix(in srgb, var(--accent-base) 18%, transparent);
+  --fundo-mancha: color-mix(in srgb, var(--accent-base) 8%, transparent);
+  --fundo-mancha-secundaria: color-mix(in srgb, var(--accent-base) 5%, transparent);
+}
+
+.app-layout-decorado .app-layout-desenhos::before,
+.login-pagina .login-cenario::before {
+  inset: -15%;
+  animation: fundo-linhas-movimento 24s ease-in-out infinite;
+  will-change: transform;
+}
+
+.app-layout-decorado .app-layout-desenhos::after,
+.login-pagina .login-cenario::after {
+  inset: -10%;
+  animation: fundo-pontos-movimento 32s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes fundo-linhas-movimento {
+  0%, 100% {
+    transform: translate(-2%, -1%) rotate(-15deg) scale(1.15);
+  }
+
+  25% {
+    transform: translate(1%, 2%) rotate(-5deg) scale(1.35);
+  }
+
+  50% {
+    transform: translate(3%, -2%) rotate(8deg) scale(1.5);
+  }
+
+  75% {
+    transform: translate(-1%, 1%) rotate(-3deg) scale(1.3);
+  }
+}
+
+@keyframes fundo-pontos-movimento {
+  0%, 100% {
+    transform: translate(-2%, 1%) rotate(-8deg) scale(1.1);
+  }
+
+  50% {
+    transform: translate(3%, -3%) rotate(6deg) scale(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-layout-desenhos::before,
+  .app-layout-desenhos::after,
+  .login-pagina .login-cenario::before,
+  .login-pagina .login-cenario::after {
+    animation: none !important;
+    will-change: auto;
+  }
+}

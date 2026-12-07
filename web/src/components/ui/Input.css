@@ -78,7 +78,7 @@ input[type="password"]::-webkit-textfield-decoration-container {
 }
 
 .input-message {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   color: var(--text-muted);
 }
 

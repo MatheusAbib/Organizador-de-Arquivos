@@ -1,24 +1,32 @@
-﻿import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   FiAlertTriangle,
   FiChevronDown,
   FiLogOut,
-  FiMoon,
-  FiSun,
+  FiStar,
   FiUser
 } from 'react-icons/fi'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { useOverlayCarregando } from '@/hooks/useOverlayCarregando'
-import { useTema } from '@/hooks/useTema'
 import { ModalPerfil } from './ModalPerfil'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import './MenuUsuario.css'
 
-export function MenuUsuario() {
+interface MenuUsuarioProps {
+  onFavoritos?: () => void
+  contadorFavoritos?: number
+  acoes?: ReactNode
+}
+
+export function MenuUsuario({
+  onFavoritos,
+  contadorFavoritos = 0,
+  acoes
+}: MenuUsuarioProps) {
   const { usuario, logout } = useAuth()
-  const { tema, alternarTema } = useTema()
+  const [naoLidas, setNaoLidas] = useState(0)
   const navigate = useNavigate()
   const overlay = useOverlayCarregando()
 
@@ -56,10 +64,25 @@ export function MenuUsuario() {
     }, 300)
   }
 
-  function handleTema() {
-    alternarTema()
-    setAberto(false)
-  }
+  useEffect(() => {
+    function atualizar(evento: Event) {
+      setNaoLidas((evento as CustomEvent<number>).detail)
+    }
+
+    window.addEventListener('notificacoes:contador', atualizar)
+
+    return () => window.removeEventListener('notificacoes:contador', atualizar)
+  }, [])
+
+  useEffect(() => {
+    function fechar(evento: KeyboardEvent) {
+      if (evento.key === 'Escape') setAberto(false)
+    }
+
+    document.addEventListener('keydown', fechar)
+
+    return () => document.removeEventListener('keydown', fechar)
+  }, [])
 
   function handlePerfil() {
     setAberto(false)
@@ -78,7 +101,17 @@ export function MenuUsuario() {
           aria-haspopup="menu"
           aria-expanded={aberto}
         >
-          <FiUser className="menu-usuario-avatar" />
+          <span className="menu-usuario-avatar-container">
+            <FiUser className="menu-usuario-avatar" />
+            {acoes && naoLidas > 0 && (
+              <span
+                className="menu-usuario-notificacao"
+                aria-label={`${naoLidas} notificações não lidas`}
+              >
+                {naoLidas > 99 ? '99+' : naoLidas}
+              </span>
+            )}
+          </span>
           <span className="menu-usuario-nome">{primeiroNome}</span>
           <FiChevronDown className="menu-usuario-seta" />
         </button>
@@ -100,15 +133,28 @@ export function MenuUsuario() {
               Ver perfil
             </button>
 
-            <button
-              type="button"
-              className="menu-usuario-item"
-              onClick={handleTema}
-              role="menuitem"
-            >
-              {tema === 'escuro' ? <FiSun /> : <FiMoon />}
-              {tema === 'escuro' ? 'Tema claro' : 'Tema escuro'}
-            </button>
+            {onFavoritos && (
+              <button
+                type="button"
+                className="menu-usuario-item"
+                onClick={() => {
+                  setAberto(false)
+                  onFavoritos()
+                }}
+                role="menuitem"
+              >
+                <FiStar />
+                <span>Favoritos</span>
+                <span className="menu-usuario-contador">
+                    {contadorFavoritos}
+                  </span>
+              </button>
+            )}
+
+            <div
+              className="menu-usuario-acoes-destino"
+              id="menu-usuario-acoes-destino"
+            />
 
             <div className="menu-usuario-divisor" />
 
@@ -124,6 +170,15 @@ export function MenuUsuario() {
           </div>
         )}
       </div>
+
+      {acoes && (
+        <div
+          className={`menu-usuario-acoes-persistentes ${aberto ? 'aberto' : ''}`}
+          onClick={evento => { if ((evento.target as HTMLElement).closest(".menu-usuario-item")) setAberto(false) }}
+        >
+          {acoes}
+        </div>
+      )}
 
       <ModalPerfil aberto={perfilAberto} onFechar={() => setPerfilAberto(false)} />
 

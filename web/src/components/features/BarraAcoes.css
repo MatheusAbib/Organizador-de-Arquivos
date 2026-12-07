@@ -1,4 +1,4 @@
-﻿.barra-acoes {
+.barra-acoes {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -11,7 +11,7 @@
 .barra-acoes-busca {
   position: relative;
   flex: 1;
-  min-width: 200px;
+  min-width: 0;
 }
 
 .barra-acoes-busca-icon {
@@ -106,16 +106,6 @@
   font-size: 0.9rem;
 }
 
-.barra-acoes-botoes {
-  display: flex;
-  gap: 0.5rem;
-  justify-content: stretch;
-}
-
-.barra-acoes-botoes > * {
-  flex: 1;
-}
-
 @media (min-width: 768px) {
   .barra-acoes {
     flex-direction: row;
@@ -125,14 +115,6 @@
 
   .barra-acoes-visualizacao {
     align-self: center;
-  }
-
-  .barra-acoes-botoes {
-    flex: 0 0 auto;
-  }
-
-  .barra-acoes-botoes > * {
-    display: none;
   }
 }
 

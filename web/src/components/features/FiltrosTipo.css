@@ -1,112 +1,48 @@
-﻿.filtros-tipo {
+.filtros-tipo {
+  position: relative;
   display: flex;
-  gap: 0.4rem;
-  padding: 0.4rem;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  scroll-snap-type: x proximity;
-}
-
-.filtros-tipo::-webkit-scrollbar {
-  height: 4px;
-}
-
-.filtros-tipo::-webkit-scrollbar-thumb {
-  background: var(--border-base);
-  border-radius: 10px;
-}
-
-.filtros-tipo-btn {
-  display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.45rem 0.85rem;
+  min-width: 0;
+  color: var(--accent-base);
+}
+
+.filtros-tipo select {
+  appearance: none;
+  width: 100%;
+  min-height: 34px;
+  padding: 0.4rem 1.8rem 0.4rem 1.9rem;
   border: 1px solid var(--border-base);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-md);
   background: var(--bg-surface);
   color: var(--text-soft);
   font-size: 0.75rem;
   font-weight: 500;
-  white-space: nowrap;
-  scroll-snap-align: start;
-  transition: all var(--transition-base);
-  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color var(--transition-base);
 }
 
-.filtros-tipo-btn:hover {
-  transform: translateY(-1px);
+.filtros-tipo select:hover,
+.filtros-tipo select:focus-visible {
   border-color: var(--accent-base);
-  color: var(--accent-base);
-}
-.filtros-tipo-btn:hover .filtros-tipo-contagem{
-  background: var(--accent-base);
-  color: #ffffff;
 }
 
-.filtros-tipo-btn-ativo {
-  background: var(--accent-base);
-  border-color: var(--accent-base);
-  color: #ffffff;
-}
-
-.filtros-tipo-btn-ativo:hover {
-  transform: none;
-  background: var(--accent-base);
-  border-color: var(--accent-base);
-  color: #ffffff;
-}
-
-.filtros-tipo-icone {
-  display: inline-flex;
+.filtros-tipo-icone,
+.filtros-tipo-seta {
+  position: absolute;
+  pointer-events: none;
   font-size: 0.85rem;
 }
 
-.filtros-tipo-label {
-  display: none;
+.filtros-tipo-icone {
+  left: 0.7rem;
 }
 
-.filtros-tipo-contagem {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 18px;
-  padding: 0 0.35rem;
-  border-radius: var(--radius-pill);
-  background: rgba(0, 0, 0, 0.08);
-  color: inherit;
-  font-size: 0.65rem;
-  font-weight: 600;
+.filtros-tipo-seta {
+  right: 0.6rem;
 }
 
-.filtros-tipo-btn-ativo .filtros-tipo-contagem {
-  background: rgba(255, 255, 255, 0.25);
-}
-
-.filtros-tipo-btn-ativo:hover .filtros-tipo-contagem {
-  background: rgba(255, 255, 255, 0.25);
-}
-
-@media (min-width: 480px) {
-  .filtros-tipo-label {
-    display: inline;
-  }
-}
-
-@media (min-width: 768px) {
+@media (max-width: 600px) {
   .filtros-tipo {
-    flex-wrap: wrap;
-    overflow-x: visible;
-    padding: 0;
-  }
-}
-
-@media (max-width: 768px) {
-
-  .filtros-tipo {
-    display: none;
-  }
-  .upload-zone {
-    display: none;
+    flex: 1 1 auto;
   }
 }

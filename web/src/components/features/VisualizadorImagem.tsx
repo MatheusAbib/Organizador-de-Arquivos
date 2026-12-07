@@ -1,6 +1,5 @@
-﻿import { FiDownload, FiX } from 'react-icons/fi'
-import { createPortal } from 'react-dom'
-import { useEffect } from 'react'
+import { FiDownload } from 'react-icons/fi'
+import { Modal } from '@/components/ui/Modal'
 import { ImagemCarregando } from '@/components/ui/ImagemCarregando'
 import type { Arquivo } from '@/types/arquivo'
 import { obterUrlArquivo } from '@/utils/formatadores'
@@ -9,59 +8,23 @@ import './VisualizadorImagem.css'
 interface VisualizadorImagemProps {
   arquivo: Arquivo | null
   onClose: () => void
-  onBaixar: (arquivo: Arquivo) => void
+  onBaixar?: (arquivo: Arquivo) => void
 }
 
 export function VisualizadorImagem({ arquivo, onClose, onBaixar }: VisualizadorImagemProps) {
-  useEffect(() => {
-    if (!arquivo) return
-
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
-    }
-
-    document.addEventListener('keydown', handleKey)
-    document.body.style.overflow = 'hidden'
-
-    return () => {
-      document.removeEventListener('keydown', handleKey)
-      document.body.style.overflow = ''
-    }
-  }, [arquivo, onClose])
-
   if (!arquivo) return null
 
-  return createPortal(
-    <div className="visualizador-imagem" onClick={onClose}>
-      <div className="visualizador-imagem-topo" onClick={(e) => e.stopPropagation()}>
-        <span className="visualizador-imagem-nome">{arquivo.nome_original}</span>
-        <div className="visualizador-imagem-acoes">
-          <button
-            type="button"
-            className="visualizador-imagem-btn"
-            onClick={() => onBaixar(arquivo)}
-            title="Baixar"
-          >
-            <FiDownload />
-          </button>
-          <button
-            type="button"
-            className="visualizador-imagem-btn visualizador-imagem-btn-fechar"
-            onClick={onClose}
-            title="Fechar"
-          >
-            <FiX />
-          </button>
-        </div>
-      </div>
-
-      <div className="visualizador-imagem-conteudo" onClick={(e) => e.stopPropagation()}>
+  return (
+    <Modal open={!!arquivo} onClose={onClose} title={arquivo.nome_original} variant="viewer" viewerWidth={1200} viewerTall={true} actions={<>
+      
+      {onBaixar && <button type="button" className="modal-action" onClick={() => onBaixar(arquivo)} title="Baixar" aria-label="Baixar"><FiDownload /></button>}
+    </>}>
+      <div className="visualizador-imagem-conteudo">
         <ImagemCarregando
-          src={obterUrlArquivo(arquivo.nome_arquivo)}
+          src={(arquivo!.url_visualizacao ?? obterUrlArquivo(arquivo.nome_arquivo))}
           alt={arquivo.nome_original}
         />
       </div>
-    </div>,
-    document.body
+    </Modal>
   )
 }

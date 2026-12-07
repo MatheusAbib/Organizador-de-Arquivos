@@ -7,19 +7,17 @@ const fs = require('fs');
 const bcrypt = require('bcrypt');
 const archiver = require('archiver');
 require('dotenv').config()
-const { gerarToken, authMiddleware, adminMiddleware } = require('./middleware/auth');
+const { configurarAuth, gerarToken, authMiddleware, adminMiddleware } = require('./middleware/auth');
+
+const formatos = require('./formatos.json');
+const tiposPorExtensao = new Map(formatos.flatMap(formato => formato.extensoes.map(ext => [ext, formato.id])));
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const HOST = '0.0.0.0';
 
 app.use(cors({
-    origin: [
-        'https://organizador-arquivos.cleverapps.io',  
-        'https://organizador-backend.cleverapps.io',  
-        'http://localhost:3000', 
-        'http://127.0.0.1:5500'
-    ],
+    origin: (process.env.CORS_ORIGINS || "http://localhost:5173,http://localhost:3000,http://127.0.0.1:5500").split(",").map(origem => origem.trim()).filter(Boolean),
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'usuario-id']
@@ -27,8 +25,8 @@ app.use(cors({
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname, '../frontend')));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+
 
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
@@ -41,7 +39,7 @@ const storage = multer.diskStorage({
     filename: (req, file, cb) => {
         const nomeCorrigido = Buffer.from(file.originalname, 'latin1').toString('utf8');
         file.originalname = nomeCorrigido;
-        const uniqueName = Date.now() + '-' + nomeCorrigido;
+        const uniqueName = require('crypto').randomUUID() + '-' + path.basename(nomeCorrigido).replace(/[^\p{L}\p{N} ._-]/gu, '_');
         cb(null, uniqueName);
     }
 });
@@ -50,95 +48,9 @@ const upload = multer({
     storage: storage,
     limits: { fileSize: 1024 * 1024 * 1024 },
     fileFilter: (req, file, cb) => {
-        const allowedTypes = {
-            'application/pdf': 'pdf',
-            'application/msword': 'word',
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'word',
-            'application/vnd.ms-excel': 'excel',
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'excel',
-            'application/vnd.ms-powerpoint': 'powerpoint',
-            'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'powerpoint',
-            'text/plain': 'texto',
-            'text/html': 'texto',
-            'text/css': 'texto',
-            'application/javascript': 'texto',
-            'application/json': 'texto',
-            'application/xml': 'texto',
-            'text/x-sql': 'sql',
-            'application/sql': 'sql',
-            'image/jpeg': 'imagem',
-            'image/png': 'imagem',
-            'image/gif': 'imagem',
-            'image/bmp': 'imagem',
-            'image/svg+xml': 'imagem',
-            'image/webp': 'imagem',
-            'image/tiff': 'imagem',
-            'image/vnd.adobe.photoshop': 'imagem_design',
-            'application/postscript': 'imagem_design',
-            'application/x-dwg': 'cad',
-            'application/x-dxf': 'cad',
-            'application/zip': 'compactado',
-            'application/x-rar-compressed': 'compactado',
-            'application/x-7z-compressed': 'compactado',
-            'application/x-tar': 'compactado',
-            'application/gzip': 'compactado',
-            'application/x-iso9660-image': 'disco',
-            'audio/mpeg': 'audio',
-            'audio/wav': 'audio',
-            'audio/flac': 'audio',
-            'audio/ogg': 'audio',
-            'audio/mp4': 'audio',
-            'video/mp4': 'video',
-            'video/x-msvideo': 'video',
-            'video/quicktime': 'video',
-            'video/x-ms-wmv': 'video',
-            'video/x-matroska': 'video',
-            'application/x-msdownload': 'executavel',
-            'application/x-msi': 'executavel',
-            'application/x-bat': 'executavel',
-            'application/x-sh': 'executavel',
-            'application/x-font-ttf': 'fonte',
-            'font/otf': 'fonte',
-            'application/vnd.ms-opentype': 'fonte',
-            'application/x-bittorrent': 'torrent',
-            'application/x-msconfig': 'config',
-            'application/octet-stream': 'outros'
-        };
-        
-        if (allowedTypes[file.mimetype]) {
-            cb(null, true);
-        } else {
-            const ext = path.extname(file.originalname).toLowerCase();
-            const extensoesPermitidas = [
-                '.pdf', '.doc', '.docx', '.dot', '.dotx', '.docm', '.dotm',
-                '.xls', '.xlsx', '.xlsm', '.xlsb', '.xlt', '.xltx', '.xltm', '.csv', '.ods',
-                '.ppt', '.pptx', '.pptm', '.pot', '.potx', '.potm', '.pps', '.ppsx', '.ppsm', '.odp',
-                '.txt', '.rtf', '.md', '.log', '.json', '.xml', '.html', '.htm', '.css', '.scss', '.sass', '.less',
-                '.js', '.jsx', '.ts', '.tsx', '.php', '.py', '.java', '.class', '.c', '.cpp', '.h', '.hpp', '.cs',
-                '.vb', '.rb', '.go', '.rs', '.swift', '.kt', '.kts', '.dart', '.lua', '.pl', '.pm', '.t',
-                '.sql', '.mysql', '.pgsql', '.sqlite', '.db', '.sqlite3', '.db3', '.mdb', '.accdb', '.frm', '.myd', '.myi', '.ibd',
-                '.jpg', '.jpeg', '.png', '.gif', '.bmp', '.svg', '.webp', '.ico', '.tif', '.tiff', '.raw', '.cr2', '.nef', '.arw', '.dng',
-                '.psd', '.ai', '.eps', '.cdr', '.xd', '.sketch', '.fig',
-                '.dwg', '.dxf', '.dgn', '.dwf', '.3dm', '.3ds', '.max', '.blend', '.obj', '.fbx', '.stl', '.step', '.stp', '.iges', '.igs',
-                '.zip', '.rar', '.7z', '.tar', '.gz', '.bz2', '.xz', '.zst',
-                '.iso', '.img', '.vhd', '.vmdk',
-                '.mp3', '.wav', '.flac', '.aac', '.ogg', '.m4a', '.wma', '.opus', '.aiff',
-                '.mp4', '.avi', '.mov', '.wmv', '.flv', '.mkv', '.webm', '.m4v', '.mpg', '.mpeg', '.rm', '.rmvb', '.vob', '.m2ts',
-                '.exe', '.msi', '.bat', '.cmd', '.sh', '.app', '.deb', '.rpm', '.dmg', '.pkg',
-                '.ttf', '.otf', '.woff', '.woff2', '.eot', '.fon',
-                '.torrent', '.part', '.crdownload',
-                '.dll', '.sys', '.drv',
-                '.ini', '.cfg', '.conf', '.config', '.reg',
-                '.bak', '.backup', '.old',
-                '.tmp', '.temp'
-            ];
-            
-            if (extensoesPermitidas.includes(ext)) {
-                cb(null, true);
-            } else {
-                cb(new Error('Tipo de arquivo não suportado'));
-            }
-        }
+        const ext = path.extname(file.originalname).slice(1).toLowerCase();
+        if (tiposPorExtensao.has(ext)) return cb(null, true);
+        cb(new Error('Tipo de arquivo não suportado'));
     }
 });
 
@@ -185,9 +97,41 @@ async function testDatabaseConnection() {
     }
 }
 
+configurarAuth(pool);
+const permissoes = require('./middleware/permissoes')(pool);
+app.post('/api/sessao/encerrar', (req, res) => {
+    res.clearCookie('sessao_arquivos', { httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production', path: '/uploads' });
+    res.status(204).end();
+});
+app.get('/uploads/:nome', (req, res, next) => { req.acessoArquivo = true; next(); }, authMiddleware, permissoes.download, (req, res) => {
+    const nome = req.params.nome;
+    if (nome !== path.basename(nome) || nome.includes('\\') || nome.startsWith('.')) return res.status(404).end();
+    const ext = path.extname(nome).toLowerCase();
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
+    res.setHeader('Cache-Control', 'private, no-store');
+    if (!['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp', '.ico', '.avif', '.pdf', '.txt', '.md', '.log'].includes(ext)) res.setHeader('Content-Disposition', 'attachment');
+    res.sendFile(nome, { root: path.join(__dirname, 'uploads'), dotfiles: 'deny', cacheControl: false });
+});
+app.use('/uploads', (req, res) => res.status(404).end());
+app.use(express.static(path.join(__dirname, '../frontend')));
 testDatabaseConnection();
 
-app.post('/api/cadastro', async (req, res) => {
+const lixeira = require('./routes/lixeira')(pool, authMiddleware);
+app.use('/api', lixeira.router);
+app.use('/api', lixeira.auditar);
+const duplicados = require('./routes/duplicados')(pool, authMiddleware);
+app.use('/api', duplicados.router);
+const versoesLinks = require('./routes/versoesLinks')(pool, authMiddleware, upload, tiposPorExtensao, duplicados.hash);
+app.use('/api', versoesLinks.router);
+
+const produtividade = require('./routes/produtividade')(pool, authMiddleware);
+app.use('/api/produtividade', produtividade.router);
+const linksPastas = require('./routes/linksPastas')(pool, authMiddleware);
+app.use('/api', linksPastas.router);
+app.use('/api', require('./routes/authRoutes')(pool));
+
+app.post('/api/cadastro', require('express-rate-limit').rateLimit({ windowMs: 15 * 60 * 1000, limit: 15, message: { error: 'Muitas tentativas. Aguarde alguns minutos.' } }), async (req, res) => {
     const { nome, email, senha } = req.body;
     
     if (!nome || !email || !senha) {
@@ -268,7 +212,7 @@ app.put('/api/admin/usuarios/:id/reativar', authMiddleware, adminMiddleware, asy
     }
 });
 
-app.post('/api/login', async (req, res) => {
+app.post('/api/login', require('express-rate-limit').rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, message: { error: 'Muitas tentativas. Aguarde alguns minutos.' } }), async (req, res) => {
     const { email, senha } = req.body;
     
     try {
@@ -291,7 +235,7 @@ app.post('/api/login', async (req, res) => {
         }
         
         const dadosUsuario = { id: usuario.id, nome: usuario.nome, email: usuario.email, tipo: usuario.tipo }
-        const token = gerarToken(dadosUsuario)
+        const token = gerarToken(usuario)
         res.json({ message: 'Login realizado com sucesso', token, usuario: dadosUsuario });
     } catch (error) {
         console.error('Erro no login:', error);
@@ -299,41 +243,38 @@ app.post('/api/login', async (req, res) => {
     }
 });
 
-app.post('/api/upload', authMiddleware, upload.single('arquivo'), async (req, res) => {
+app.post('/api/upload', authMiddleware, upload.single('arquivo'), permissoes.destino, async (req, res) => {
     try {
         if (!req.file) {
             return res.status(400).json({ error: 'Nenhum arquivo enviado' });
         }
 
-        const { usuario_id, pasta_id } = req.body;
+        const { pasta_id } = req.body;
+        const usuario_id = req.usuario.id;
         const arquivo = req.file;
 
 
-        let tipo = 'outros';
-        const ext = path.extname(arquivo.originalname).toLowerCase();
+        const ext = path.extname(arquivo.originalname).slice(1).toLowerCase();
+        const tipo = tiposPorExtensao.get(ext) || 'outros';
 
-        if (['.jpg', '.jpeg', '.png', '.gif', '.bmp'].includes(ext)) {
-            tipo = 'imagem';
-        } else if (ext === '.pdf') {
-            tipo = 'pdf';
-        } else if (['.doc', '.docx'].includes(ext)) {
-            tipo = 'word';
-        } else if (['.xls', '.xlsx'].includes(ext)) {
-            tipo = 'excel';
-        } else if (['.ppt', '.pptx'].includes(ext)) {
-            tipo = 'powerpoint';
-        } else if (['.txt'].includes(ext)) {
-            tipo = 'texto';
-        } else if (['.mp4', '.avi', '.mov', '.wmv', '.flv', '.mkv', '.webm', '.m4v', '.mpg', '.mpeg', '.rm', '.3gp', '.rmvb', '.vob', '.ts', '.m2ts'].includes(ext)) {
-            tipo = 'video';
-        }
-
+        const hash = await duplicados.hash(arquivo.path);
         const pastaIdValue = pasta_id && pasta_id !== '' ? pasta_id : null;
         
         const [result] = await pool.query(
-            'INSERT INTO arquivos (usuario_id, nome_original, nome_arquivo, tipo_arquivo, tamanho, pasta_id) VALUES (?, ?, ?, ?, ?, ?)',
-            [usuario_id, arquivo.originalname, arquivo.filename, tipo, arquivo.size, pastaIdValue]
+            'INSERT INTO arquivos (usuario_id, nome_original, nome_arquivo, tipo_arquivo, tamanho, pasta_id, hash_sha256) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [usuario_id, arquivo.originalname, arquivo.filename, tipo, arquivo.size, pastaIdValue, hash]
         );
+        try {
+            await pool.query(
+                `INSERT INTO arquivos_recentes (usuario_id, arquivo_id, ultimo_acesso)
+                 SELECT usuario_id, id, CURRENT_TIMESTAMP FROM arquivos
+                 WHERE id = ? AND usuario_id = ?
+                 ON DUPLICATE KEY UPDATE ultimo_acesso = CURRENT_TIMESTAMP`,
+                [result.insertId, req.usuario.id]
+            );
+        } catch (erro) {
+            console.error('Erro ao registrar arquivo recente:', erro);
+        }
 
 
         res.json({ 
@@ -352,10 +293,10 @@ app.post('/api/upload', authMiddleware, upload.single('arquivo'), async (req, re
     }
 });
 
-app.get('/api/arquivos/:usuario_id/em-pastas', authMiddleware, async (req, res) => {
+app.get('/api/arquivos/:usuario_id/em-pastas', authMiddleware, permissoes.usuario('usuario_id'), async (req, res) => {
     try {
         const [arquivos] = await pool.query(
-            'SELECT a.* FROM arquivos a INNER JOIN pastas p ON a.pasta_id = p.id WHERE p.usuario_id = ? ORDER BY a.data_upload DESC',
+            'SELECT a.* FROM arquivos a INNER JOIN pastas p ON a.pasta_id = p.id WHERE p.usuario_id = ? AND p.excluido_em IS NULL AND a.excluido_em IS NULL ORDER BY a.data_upload DESC',
             [req.params.usuario_id]
         );
         res.json(arquivos);
@@ -365,10 +306,10 @@ app.get('/api/arquivos/:usuario_id/em-pastas', authMiddleware, async (req, res) 
     }
 });
 
-app.get('/api/arquivos/:usuario_id', authMiddleware, async (req, res) => {
+app.get('/api/arquivos/:usuario_id', authMiddleware, permissoes.usuario('usuario_id'), async (req, res) => {
     try {
         const [arquivos] = await pool.query(
-            'SELECT * FROM arquivos WHERE usuario_id = ? ORDER BY data_upload DESC',
+            'SELECT * FROM arquivos WHERE usuario_id = ? AND excluido_em IS NULL ORDER BY data_upload DESC',
             [req.params.usuario_id]
         );
         res.json(arquivos);
@@ -378,31 +319,9 @@ app.get('/api/arquivos/:usuario_id', authMiddleware, async (req, res) => {
     }
 });
 
-app.delete('/api/arquivos/:id', authMiddleware, async (req, res) => {
-    try {
-        const [arquivos] = await pool.query('SELECT * FROM arquivos WHERE id = ?', [req.params.id]);
-        
-        if (arquivos.length === 0) {
-            return res.status(404).json({ error: 'Arquivo não encontrado' });
-        }
+app.delete('/api/arquivos/:id', authMiddleware, lixeira.excluir('arquivos'));
 
-        const arquivo = arquivos[0];
-        
-        await pool.query('DELETE FROM arquivos WHERE id = ?', [req.params.id]);
-        
-        const caminhoArquivo = path.join(__dirname, 'uploads', arquivo.nome_arquivo);
-        if (fs.existsSync(caminhoArquivo)) {
-            fs.unlinkSync(caminhoArquivo);
-        }
-        
-        res.json({ message: 'Arquivo deletado com sucesso' });
-    } catch (error) {
-        console.error('Erro ao deletar arquivo:', error);
-        res.status(500).json({ error: 'Erro ao deletar arquivo' });
-    }
-});
-
-app.put('/api/arquivos/:id', authMiddleware, async (req, res) => {
+app.put('/api/arquivos/:id', authMiddleware, permissoes.arquivoGuard('editar'), async (req, res) => {
     try {
         const { nome_original } = req.body;
         const { id } = req.params;
@@ -423,7 +342,7 @@ app.put('/api/arquivos/:id', authMiddleware, async (req, res) => {
     }
 });
 
-app.post('/api/arquivos/:id/comentario', authMiddleware, async (req, res) => {
+app.post('/api/arquivos/:id/comentario', authMiddleware, permissoes.arquivoGuard('editar'), async (req, res) => {
     try {
         const { comentario } = req.body;
         const { id } = req.params;
@@ -440,7 +359,7 @@ app.post('/api/arquivos/:id/comentario', authMiddleware, async (req, res) => {
     }
 });
 
-app.get('/api/arquivos/:id/comentario', authMiddleware, async (req, res) => {
+app.get('/api/arquivos/:id/comentario', authMiddleware, permissoes.arquivoGuard('ler'), async (req, res) => {
     try {
         const [arquivos] = await pool.query(
             'SELECT comentario FROM arquivos WHERE id = ?',
@@ -458,9 +377,313 @@ app.get('/api/arquivos/:id/comentario', authMiddleware, async (req, res) => {
     }
 });
 
-app.get('/api/pastas/:id/download', authMiddleware, async (req, res) => {
+const downloadsTemporarios = new Map();
+const downloadsEmPreparacao = new Set();
+const validadeDownload = 10 * 60 * 1000;
+const limiteDownloadsTemporarios = 20;
+
+async function limparDownload(diretorio) {
+    await fs.promises.rm(diretorio, {
+        recursive: true,
+        force: true,
+        maxRetries: 5,
+        retryDelay: 200
+    }).catch(erro => {
+        console.error('Erro ao limpar download:', erro);
+    });
+}
+
+setInterval(() => {
+    const agora = Date.now();
+
+    for (const [token, download] of downloadsTemporarios) {
+        if (download.expiraEm <= agora) {
+            downloadsTemporarios.delete(token);
+            void limparDownload(download.diretorio);
+        }
+    }
+}, 60000).unref();
+
+app.get('/api/downloads/temporario/:token', async (req, res) => {
+    const token = req.params.token;
+    const download = downloadsTemporarios.get(token);
+
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+
+    if (!download) {
+        return res.status(404).send('Download indisponível ou expirado.');
+    }
+
+    if (download.expiraEm <= Date.now()) {
+        downloadsTemporarios.delete(token);
+        await limparDownload(download.diretorio);
+        return res.status(410).send('Download expirado.');
+    }
+
+    if (req.method === 'HEAD') {
+        return res.status(405).end();
+    }
+
+    downloadsTemporarios.delete(token);
+
+    try {
+        await new Promise((resolve, reject) => {
+            res.download(download.caminho, download.nome, {
+                acceptRanges: false,
+                cacheControl: false,
+                lastModified: false
+            }, erro => {
+                if (erro) reject(erro);
+                else resolve();
+            });
+        });
+    } catch (erro) {
+        if (!res.headersSent && !res.destroyed) {
+            res.status(500).send('Não foi possível concluir o download.');
+        } else if (!res.destroyed) {
+            res.destroy();
+        }
+    } finally {
+        await limparDownload(download.diretorio);
+    }
+});
+
+app.post('/api/downloads/lote', authMiddleware, async (req, res) => {
+    const usuarioId = req.usuario.id;
+    const itens = req.body?.itens;
+    const entradas = [];
+    const nomes = new Set();
+    const visitados = new Set();
+    const uploads = path.join(__dirname, 'uploads');
+
+    if (!Array.isArray(itens) || !itens.length || itens.length > 500) {
+        return res.status(400).json({ error: 'Seleção inválida' });
+    }
+
+    function nomeSeguro(nome) {
+        return String(nome)
+            .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
+            .replace(/[. ]+$/g, '') || 'item';
+    }
+
+    function nomeUnico(diretorio, nome, pasta = false) {
+        const seguro = nomeSeguro(nome);
+        const extensao = pasta ? '' : path.extname(seguro);
+        const base = seguro.slice(0, seguro.length - extensao.length);
+        let candidato = diretorio + seguro;
+        let contador = 2;
+
+        while (nomes.has(candidato.toLowerCase())) {
+            candidato = diretorio + base + ' (' + contador++ + ')' + extensao;
+        }
+
+        nomes.add(candidato.toLowerCase());
+        return candidato;
+    }
+
+    async function adicionarArquivo(arquivo, diretorio) {
+        const nome = String(arquivo.nome_arquivo);
+
+        if (nome !== path.basename(nome) || /[/\\]/.test(nome)) {
+            throw new Error('Arquivo inválido');
+        }
+
+        const origem = path.join(uploads, nome);
+        const info = await fs.promises.lstat(origem);
+
+        if (!info.isFile()) {
+            throw new Error('Arquivo indisponível');
+        }
+
+        entradas.push({
+            origem,
+            nome: nomeUnico(diretorio, arquivo.nome_original)
+        });
+    }
+
+    async function adicionarPasta(pasta, diretorio) {
+        const id = String(pasta.id);
+
+        if (visitados.has(id)) return;
+
+        visitados.add(id);
+
+        const destino = nomeUnico(diretorio, pasta.nome, true) + '/';
+
+        entradas.push({ nome: destino });
+
+        const [arquivos] = await pool.query(
+            'SELECT * FROM arquivos WHERE pasta_id = ? AND usuario_id = ? AND excluido_em IS NULL',
+            [pasta.id, usuarioId]
+        );
+
+        for (const arquivo of arquivos) {
+            await adicionarArquivo(arquivo, destino);
+        }
+
+        const [subpastas] = await pool.query(
+            'SELECT * FROM pastas WHERE pasta_pai_id = ? AND usuario_id = ? AND excluido_em IS NULL',
+            [pasta.id, usuarioId]
+        );
+
+        for (const subpasta of subpastas) {
+            await adicionarPasta(subpasta, destino);
+        }
+    }
+
+    if (downloadsEmPreparacao.has(usuarioId)) {
+        return res.status(429).json({
+            error: 'Já existe um download sendo preparado.'
+        });
+    }
+
+    if (downloadsTemporarios.size + downloadsEmPreparacao.size >= limiteDownloadsTemporarios) {
+        return res.status(503).json({
+            error: 'Servidor ocupado. Tente novamente em instantes.'
+        });
+    }
+
+    downloadsEmPreparacao.add(usuarioId);
+
+    let archive;
+    let diretorioTemporario;
+    let nomeZip = 'arquivos-selecionados.zip';
+
+    try {
+        for (const item of itens) {
+            if (!item || !['arquivos', 'pastas'].includes(item.tipo) ||
+                !Number.isSafeInteger(item.id) || item.id <= 0) {
+                return res.status(400).json({ error: 'Item inválido' });
+            }
+
+            const tabela = item.tipo === 'pastas' ? 'pastas' : 'arquivos';
+
+            const [linhas] = await pool.query(
+                `SELECT * FROM ${tabela} WHERE id = ? AND usuario_id = ? AND excluido_em IS NULL`,
+                [item.id, usuarioId]
+            );
+
+            if (!linhas.length) {
+                return res.status(403).json({ error: 'Item indisponível ou acesso negado' });
+            }
+
+            if (item.tipo === 'pastas') {
+                if (itens.length === 1) {
+                    nomeZip = nomeSeguro(linhas[0].nome) + '.zip';
+                }
+
+                await adicionarPasta(linhas[0], '');
+            } else {
+                await adicionarArquivo(linhas[0], '');
+            }
+        }
+
+        const os = require('os');
+        const { pipeline } = require('stream/promises');
+
+        diretorioTemporario = await fs.promises.mkdtemp(
+            path.join(os.tmpdir(), 'organizador-zip-')
+        );
+
+        const caminhoZip = path.join(diretorioTemporario, 'download.zip');
+
+        archive = archiver('zip', {
+            zlib: { level: 3 }
+        });
+
+        const output = fs.createWriteStream(caminhoZip);
+
+        archive.on('warning', erro => {
+            archive.destroy(erro);
+        });
+
+        const gravacao = pipeline(archive, output);
+
+        try {
+            for (const entrada of entradas) {
+                if (entrada.origem) {
+                    archive.file(entrada.origem, {
+                        name: entrada.nome
+                    });
+                } else {
+                    archive.append(Buffer.alloc(0), {
+                        name: entrada.nome,
+                        type: 'directory'
+                    });
+                }
+            }
+
+            await Promise.all([
+                gravacao,
+                archive.finalize()
+            ]);
+        } catch (erro) {
+            archive.destroy();
+            output.destroy();
+            await gravacao.catch(() => {});
+            throw erro;
+        }
+
+        const info = await fs.promises.stat(caminhoZip);
+
+        if (res.destroyed) return;
+
+        const token = require('crypto').randomBytes(32).toString('hex');
+
+        downloadsTemporarios.set(token, {
+            caminho: caminhoZip,
+            diretorio: diretorioTemporario,
+            nome: nomeZip,
+            usuarioId,
+            expiraEm: Date.now() + validadeDownload
+        });
+
+        diretorioTemporario = null;
+
+        res.setHeader('Cache-Control', 'private, no-store');
+
+        return res.json({
+            url: '/api/downloads/temporario/' + token,
+            nome: nomeZip,
+            tamanho: info.size,
+            validade: validadeDownload
+        });
+
+    } catch (erro) {
+        console.error('Erro no download ZIP:', erro);
+
+        if (archive && !archive.destroyed) {
+            archive.destroy();
+        }
+
+        if (!res.headersSent && !res.destroyed) {
+            res.removeHeader('Content-Disposition');
+            res.removeHeader('Content-Length');
+            res.status(500).json({
+                error: 'Não foi possível gerar o ZIP'
+            });
+        } else if (!res.destroyed) {
+            res.destroy();
+        }
+    } finally {
+        downloadsEmPreparacao.delete(usuarioId);
+
+        if (diretorioTemporario) {
+            await fs.promises.rm(diretorioTemporario, {
+                recursive: true,
+                force: true
+            }).catch(erro => {
+                console.error('Erro ao limpar ZIP temporário:', erro);
+            });
+        }
+    }
+});
+
+app.get('/api/pastas/:id/download', authMiddleware, permissoes.pastaGuard('id', 'ler'), async (req, res) => {
     const pastaId = req.params.id;
-    const usuarioId = req.query.usuario_id;
+    const usuarioId = req.usuario.id;
     
     try {
         const [pastas] = await pool.query('SELECT * FROM pastas WHERE id = ?', [pastaId]);
@@ -470,15 +693,6 @@ app.get('/api/pastas/:id/download', authMiddleware, async (req, res) => {
         }
         
         const pasta = pastas[0];
-        
-        const [compartilhado] = await pool.query(
-            'SELECT * FROM compartilhamentos WHERE pasta_id = ? AND usuario_compartilhado_id = ?', 
-            [pastaId, usuarioId]
-        );
-        
-        if (pasta.usuario_id != usuarioId && compartilhado.length === 0) {
-            return res.status(403).json({ error: 'Acesso negado' });
-        }
         
         const tempDir = path.join(__dirname, 'temp');
         if (!fs.existsSync(tempDir)) {
@@ -506,7 +720,7 @@ app.get('/api/pastas/:id/download', authMiddleware, async (req, res) => {
         
         const adicionarConteudo = async (pastaIdAtual, caminhoAtual) => {
             const [arquivos] = await pool.query(
-                'SELECT * FROM arquivos WHERE pasta_id = ?', 
+                'SELECT * FROM arquivos WHERE pasta_id = ? AND excluido_em IS NULL', 
                 [pastaIdAtual]
             );
             
@@ -528,7 +742,7 @@ app.get('/api/pastas/:id/download', authMiddleware, async (req, res) => {
             }
             
             const [subPastas] = await pool.query(
-                'SELECT * FROM pastas WHERE pasta_pai_id = ?', 
+                'SELECT * FROM pastas WHERE pasta_pai_id = ? AND excluido_em IS NULL', 
                 [pastaIdAtual]
             );
             for (const subPasta of subPastas) {
@@ -575,9 +789,10 @@ app.get('/api/pastas/:id/download', authMiddleware, async (req, res) => {
     }
 });
 
-app.post('/api/pastas', authMiddleware, async (req, res) => {
+app.post('/api/pastas', authMiddleware, permissoes.criarPasta, async (req, res) => {
     try {
-        const { usuario_id, nome, pasta_pai_id } = req.body;
+        const { nome, pasta_pai_id } = req.body;
+        const usuario_id = req.usuario.id;
         
         if (!usuario_id || !nome) {
             return res.status(400).json({ error: 'Usuário e nome são obrigatórios' });
@@ -598,10 +813,10 @@ app.post('/api/pastas', authMiddleware, async (req, res) => {
     }
 });
 
-app.get('/api/pasta/:pasta_id/info', authMiddleware, async (req, res) => {
+app.get('/api/pasta/:pasta_id/info', authMiddleware, permissoes.pastaGuard('pasta_id', 'ler'), async (req, res) => {
     try {
         const pasta_id = req.params.pasta_id;
-        const usuario_id = req.query.usuario_id;
+        const usuario_id = req.usuario.id;
         
         const [pastas] = await pool.query(
             'SELECT * FROM pastas WHERE id = ?',
@@ -613,28 +828,8 @@ app.get('/api/pasta/:pasta_id/info', authMiddleware, async (req, res) => {
         }
         
         const pasta = pastas[0];
-        let permissao = 'proprietario';
-        
-        if (pasta.usuario_id != usuario_id) {
-            const [compartilhamentos] = await pool.query(`
-                SELECT c.permissao 
-                FROM compartilhamentos c
-                JOIN pastas p ON c.pasta_id = p.id
-                WHERE p.id = ? AND c.usuario_compartilhado_id = ?
-                UNION
-                SELECT c.permissao 
-                FROM compartilhamentos c
-                JOIN pastas p ON c.pasta_id = p.pasta_pai_id
-                WHERE p.id = ? AND c.usuario_compartilhado_id = ?
-            `, [pasta_id, usuario_id, pasta_id, usuario_id]);
-            
-            if (compartilhamentos.length > 0) {
-                permissao = compartilhamentos[0].permissao;
-            } else {
-                return res.status(403).json({ error: 'Acesso negado' });
-            }
-        }
-        
+        const permissao = await permissoes.pasta(pasta_id, usuario_id);
+
         res.json({ pasta, permissao });
         
     } catch (error) {
@@ -643,10 +838,10 @@ app.get('/api/pasta/:pasta_id/info', authMiddleware, async (req, res) => {
     }
 });
 
-app.get('/api/pastas/:usuario_id', authMiddleware, async (req, res) => {
+app.get('/api/pastas/:usuario_id', authMiddleware, permissoes.usuario('usuario_id'), async (req, res) => {
     try {
         const [pastas] = await pool.query(
-            'SELECT * FROM pastas WHERE usuario_id = ? ORDER BY nome',
+            'SELECT * FROM pastas WHERE usuario_id = ? AND excluido_em IS NULL ORDER BY nome',
             [req.params.usuario_id]
         );
         res.json(pastas);
@@ -656,95 +851,34 @@ app.get('/api/pastas/:usuario_id', authMiddleware, async (req, res) => {
     }
 });
 
-app.get('/api/pasta/:pasta_id/conteudo', authMiddleware, async (req, res) => {
+app.get('/api/pasta/:pasta_id/conteudo', authMiddleware, permissoes.pastaGuard('pasta_id', 'ler'), async (req, res) => {
     try {
         const pasta_id = req.params.pasta_id;
-        const usuario_id = req.query.usuario_id;
-
-        const [pastaPropria] = await pool.query(
-            'SELECT * FROM pastas WHERE id = ? AND usuario_id = ?',
-            [pasta_id, usuario_id]
-        );
-
-        let autorizado = pastaPropria.length > 0;
-
-        if (!autorizado) {
-            const [compartilhado] = await pool.query(
-                'SELECT * FROM compartilhamentos WHERE pasta_id = ? AND usuario_compartilhado_id = ?',
-                [pasta_id, usuario_id]
-            );
-
-            if (compartilhado.length > 0) {
-                autorizado = true;
-            } else {
-                const [pasta] = await pool.query(
-                    'SELECT pasta_pai_id FROM pastas WHERE id = ?',
-                    [pasta_id]
-                );
-
-                if (pasta.length > 0 && pasta[0].pasta_pai_id) {
-                    const [compartilhadoPai] = await pool.query(
-                        'SELECT * FROM compartilhamentos WHERE pasta_id = ? AND usuario_compartilhado_id = ?',
-                        [pasta[0].pasta_pai_id, usuario_id]
-                    );
-                    if (compartilhadoPai.length > 0) autorizado = true;
-                }
-            }
-        }
-
-        if (!autorizado) {
-            return res.status(403).json({ error: 'Acesso negado' });
-        }
-
-        const [subpastasDiretas] = await pool.query(
-            'SELECT * FROM pastas WHERE pasta_pai_id = ? ORDER BY nome',
-            [pasta_id]
-        );
-
-        const [arquivosDiretos] = await pool.query(
-            'SELECT * FROM arquivos WHERE pasta_id = ? ORDER BY data_upload DESC',
-            [pasta_id]
-        );
-
-        const todasSubpastas = [...subpastasDiretas];
-        const fila = subpastasDiretas.map(p => p.id);
+        const todasSubpastas = [];
         const visitados = new Set([Number(pasta_id)]);
-
-        while (fila.length > 0) {
-            const atual = fila.shift();
-            if (visitados.has(atual)) continue;
-            visitados.add(atual);
-
-            const [filhas] = await pool.query(
-                'SELECT * FROM pastas WHERE pasta_pai_id = ?',
-                [atual]
-            );
-
-            for (const filha of filhas) {
-                todasSubpastas.push(filha);
-                fila.push(filha.id);
-            }
-        }
-
-        const todosArquivos = [...arquivosDiretos];
-        const idsPastas = visitados;
-
-        if (idsPastas.size > 0) {
-            const ids = [...idsPastas];
-            const placeholders = ids.map(() => '?').join(',');
-            const [arquivosDescendentes] = await pool.query(
-                `SELECT * FROM arquivos WHERE pasta_id IN (${placeholders}) ORDER BY data_upload DESC`,
-                ids
-            );
-
-            const idsUnicos = new Set(arquivosDiretos.map(a => a.id));
-            for (const arq of arquivosDescendentes) {
-                if (!idsUnicos.has(arq.id)) {
-                    todosArquivos.push(arq);
-                    idsUnicos.add(arq.id);
+        let fila = [Number(pasta_id)];
+        while (fila.length) {
+            const proxima = [];
+            for (let i = 0; i < fila.length; i += 200) {
+                const lote = fila.slice(i, i + 200);
+                const [filhas] = await pool.query(`SELECT * FROM pastas WHERE pasta_pai_id IN (${lote.map(() => '?').join(',')}) AND excluido_em IS NULL ORDER BY nome`, lote);
+                for (const filha of filhas) {
+                    if (visitados.has(Number(filha.id))) continue;
+                    visitados.add(Number(filha.id));
+                    todasSubpastas.push(filha);
+                    proxima.push(filha.id);
                 }
             }
+            fila = proxima;
         }
+        const todosArquivos = [];
+        const ids = [...visitados];
+        for (let i = 0; i < ids.length; i += 200) {
+            const lote = ids.slice(i, i + 200);
+            const [arquivos] = await pool.query(`SELECT * FROM arquivos WHERE pasta_id IN (${lote.map(() => '?').join(',')}) AND excluido_em IS NULL`, lote);
+            todosArquivos.push(...arquivos);
+        }
+        todosArquivos.sort((a, b) => new Date(b.data_upload) - new Date(a.data_upload));
 
         res.json({ pastas: todasSubpastas, arquivos: todosArquivos });
     } catch (error) {
@@ -754,7 +888,87 @@ app.get('/api/pasta/:pasta_id/conteudo', authMiddleware, async (req, res) => {
 });
 
 
-app.put('/api/arquivos/:id/mover', authMiddleware, async (req, res) => {
+async function prepararOrdemArquivos() {
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS ordem_arquivos (
+            usuario_id INT NOT NULL,
+            pasta_chave VARCHAR(32) NOT NULL,
+            ordem LONGTEXT NOT NULL,
+            PRIMARY KEY (usuario_id, pasta_chave)
+        )
+    `);
+}
+
+app.get('/api/ordem-arquivos', authMiddleware, async (req, res) => {
+    try {
+        await prepararOrdemArquivos();
+
+        const [linhas] = await pool.query(
+            'SELECT pasta_chave, ordem FROM ordem_arquivos WHERE usuario_id = ?',
+            [req.usuario.id]
+        );
+
+        res.json(Object.fromEntries(
+            linhas.map(linha => [linha.pasta_chave, JSON.parse(linha.ordem)])
+        ));
+    } catch {
+        res.status(500).json({ message: 'Erro ao carregar ordenação' });
+    }
+});
+
+app.put('/api/ordem-arquivos', authMiddleware, async (req, res) => {
+    const { pasta_id, ids } = req.body;
+    const usuarioId = req.usuario.id;
+
+    if (
+        (pasta_id !== null && (!Number.isSafeInteger(pasta_id) || pasta_id <= 0)) ||
+        !Array.isArray(ids) ||
+        ids.length > 10000 ||
+        ids.some(id => !Number.isSafeInteger(id) || id <= 0) ||
+        new Set(ids).size !== ids.length
+    ) {
+        return res.status(400).json({ message: 'Ordenação inválida' });
+    }
+
+    try {
+        await prepararOrdemArquivos();
+
+        if (pasta_id !== null) {
+            const [pastas] = await pool.query(
+                'SELECT id FROM pastas WHERE id = ? AND usuario_id = ? AND excluido_em IS NULL',
+                [pasta_id, usuarioId]
+            );
+
+            if (!pastas.length) {
+                return res.status(403).json({ message: 'Pasta indisponível' });
+            }
+        }
+
+        const [arquivos] = await pool.query(
+            'SELECT id FROM arquivos WHERE usuario_id = ? AND pasta_id <=> ? AND excluido_em IS NULL',
+            [usuarioId, pasta_id]
+        );
+
+        const permitidos = new Set(arquivos.map(a => Number(a.id)));
+
+        if (ids.some(id => !permitidos.has(id))) {
+            return res.status(409).json({ message: 'O conteúdo da pasta foi alterado' });
+        }
+
+        await pool.query(
+            `INSERT INTO ordem_arquivos (usuario_id, pasta_chave, ordem)
+             VALUES (?, ?, ?)
+             ON DUPLICATE KEY UPDATE ordem = VALUES(ordem)`,
+            [usuarioId, String(pasta_id ?? 'raiz'), JSON.stringify(ids)]
+        );
+
+        res.json({ sucesso: true });
+    } catch {
+        res.status(500).json({ message: 'Erro ao salvar ordenação' });
+    }
+});
+
+app.put('/api/arquivos/:id/mover', authMiddleware, permissoes.arquivoGuard('proprietario'), permissoes.destino, async (req, res) => {
     try {
         const { pasta_id } = req.body;
         const { id } = req.params;
@@ -767,7 +981,35 @@ app.put('/api/arquivos/:id/mover', authMiddleware, async (req, res) => {
     }
 });
 
-app.put('/api/pastas/:id', authMiddleware, async (req, res) => {
+app.put('/api/pastas/:id/mover', authMiddleware, async (req, res) => {
+    let db;
+    try {
+        const id = Number(req.params.id);
+        const destino = req.body.pasta_id === null ? null : Number(req.body.pasta_id);
+        if (!Number.isSafeInteger(id) || id <= 0 || (destino !== null && (!Number.isSafeInteger(destino) || destino <= 0))) return res.status(400).json({error:'Destino inválido'});
+        db = await pool.getConnection();
+        await db.beginTransaction();
+        const [rows] = await db.query('SELECT id, nome, pasta_pai_id, excluido_em FROM pastas WHERE usuario_id=? ORDER BY id FOR UPDATE',[req.usuario.id]);
+        const mapa = new Map(rows.map(p=>[p.id,p]));
+        const origem = mapa.get(id);
+        const vistos = new Set([id]);
+        if (!origem || origem.excluido_em) throw Object.assign(new Error('Pasta indisponível'),{status:403});
+        for (let atual=destino; atual!==null;) {
+            const p=mapa.get(atual);
+            if (!p || p.excluido_em || vistos.has(atual)) throw Object.assign(new Error('Destino inválido'),{status:409});
+            vistos.add(atual); atual=p.pasta_pai_id;
+        }
+        if (rows.some(p=>p.id!==id && p.pasta_pai_id===destino && p.nome.toLowerCase()===origem.nome.toLowerCase())) throw Object.assign(new Error('Já existe uma pasta com esse nome'),{status:409});
+        await db.query('UPDATE pastas SET pasta_pai_id=? WHERE id=? AND usuario_id=?',[destino,id,req.usuario.id]);
+        await db.commit();
+        res.json({message:'Pasta movida com sucesso'});
+    } catch(e) {
+        if(db) await db.rollback().catch(()=>{});
+        res.status(e.status || 500).json({error:e.status ? e.message : 'Não foi possível mover a pasta'});
+    } finally { if(db) db.release(); }
+});
+
+app.put('/api/pastas/:id', authMiddleware, permissoes.pastaGuard('id', 'proprietario'), async (req, res) => {
     try {
         const { nome } = req.body;
         const { id } = req.params;
@@ -781,56 +1023,9 @@ app.put('/api/pastas/:id', authMiddleware, async (req, res) => {
     }
 });
 
-app.delete('/api/pastas/:id', authMiddleware, async (req, res) => {
-    try {
-        const pastaRaizId = Number(req.params.id);
+app.delete('/api/pastas/:id', authMiddleware, lixeira.excluir('pastas'));
 
-        const [raiz] = await pool.query('SELECT * FROM pastas WHERE id = ?', [pastaRaizId]);
-        if (raiz.length === 0) {
-            return res.status(404).json({ error: 'Pasta não encontrada' });
-        }
-
-        const idsPastas = [pastaRaizId];
-        const fila = [pastaRaizId];
-
-        while (fila.length > 0) {
-            const atual = fila.shift();
-            const [filhas] = await pool.query('SELECT id FROM pastas WHERE pasta_pai_id = ?', [atual]);
-            for (const f of filhas) {
-                idsPastas.push(f.id);
-                fila.push(f.id);
-            }
-        }
-
-        const placeholders = idsPastas.map(() => '?').join(',');
-        const [arquivos] = await pool.query(`SELECT nome_arquivo FROM arquivos WHERE pasta_id IN (${placeholders})`, idsPastas);
-
-        for (const arq of arquivos) {
-            const caminho = path.join(__dirname, 'uploads', arq.nome_arquivo);
-            if (fs.existsSync(caminho)) {
-                try {
-                    fs.unlinkSync(caminho);
-                } catch (e) {
-                    console.error('Erro ao deletar arquivo físico:', arq.nome_arquivo, e.message);
-                }
-            }
-        }
-
-        await pool.query(`DELETE FROM arquivos WHERE pasta_id IN (${placeholders})`, idsPastas);
-        await pool.query(`DELETE FROM pastas WHERE id IN (${placeholders})`, idsPastas);
-
-        res.json({
-            message: 'Pasta deletada com sucesso',
-            arquivosRemovidos: arquivos.length,
-            pastasRemovidas: idsPastas.length
-        });
-    } catch (error) {
-        console.error('Erro ao deletar pasta:', error);
-        res.status(500).json({ error: 'Erro ao deletar pasta' });
-    }
-});
-
-app.put('/api/pastas/:id/favoritar', authMiddleware, async (req, res) => {
+app.put('/api/pastas/:id/favoritar', authMiddleware, permissoes.pastaGuard('id', 'proprietario'), async (req, res) => {
     try {
         const { favorito } = req.body;
         await pool.query('UPDATE pastas SET favorito = ? WHERE id = ?', [favorito, req.params.id]);
@@ -841,7 +1036,7 @@ app.put('/api/pastas/:id/favoritar', authMiddleware, async (req, res) => {
     }
 });
 
-app.put('/api/arquivos/:id/favoritar', authMiddleware, async (req, res) => {
+app.put('/api/arquivos/:id/favoritar', authMiddleware, permissoes.arquivoGuard('editar'), async (req, res) => {
     try {
         const { favorito } = req.body;
         await pool.query('UPDATE arquivos SET favorito = ? WHERE id = ?', [favorito, req.params.id]);
@@ -852,7 +1047,7 @@ app.put('/api/arquivos/:id/favoritar', authMiddleware, async (req, res) => {
     }
 });
 
-app.post('/api/compartilhar', authMiddleware, async (req, res) => {
+app.post('/api/compartilhar', authMiddleware, permissoes.pastaGuard('pasta_id', 'proprietario'), permissoes.permissaoValida, async (req, res) => {
     try {
         console.log('Body recebido:', req.body);
         
@@ -899,7 +1094,7 @@ app.post('/api/compartilhar', authMiddleware, async (req, res) => {
     }
 });
 
-app.get('/api/compartilhados-por-mim/:usuario_id', authMiddleware, async (req, res) => {
+app.get('/api/compartilhados-por-mim/:usuario_id', authMiddleware, permissoes.usuario('usuario_id'), async (req, res) => {
     try {
         const [compartilhamentos] = await pool.query(`
             SELECT 
@@ -912,7 +1107,7 @@ app.get('/api/compartilhados-por-mim/:usuario_id', authMiddleware, async (req, r
             FROM compartilhamentos c
             JOIN pastas p ON c.pasta_id = p.id
             JOIN usuarios u ON c.usuario_compartilhado_id = u.id
-            WHERE p.usuario_id = ?
+            WHERE p.usuario_id = ? AND p.excluido_em IS NULL
             ORDER BY p.nome, u.email
         `, [req.params.usuario_id]);
         
@@ -923,7 +1118,7 @@ app.get('/api/compartilhados-por-mim/:usuario_id', authMiddleware, async (req, r
     }
 });
 
-app.put('/api/compartilhamentos/:pasta_id/:usuario_id', authMiddleware, async (req, res) => {
+app.put('/api/compartilhamentos/:pasta_id/:usuario_id', authMiddleware, permissoes.pastaGuard('pasta_id', 'proprietario'), permissoes.permissaoValida, async (req, res) => {
     try {
         const { pasta_id, usuario_id } = req.params;
         const { permissao } = req.body;
@@ -945,7 +1140,7 @@ app.put('/api/compartilhamentos/:pasta_id/:usuario_id', authMiddleware, async (r
     }
 });
 
-app.delete('/api/compartilhamentos/id/:id', authMiddleware, async (req, res) => {
+app.delete('/api/compartilhamentos/id/:id', authMiddleware, permissoes.compartilhamento, async (req, res) => {
     try {
         const { id } = req.params;
         
@@ -965,7 +1160,7 @@ app.delete('/api/compartilhamentos/id/:id', authMiddleware, async (req, res) => 
     }
 });
 
-app.get('/api/compartilhados/:us_id', authMiddleware, async (req, res) => {
+app.get('/api/compartilhados/:us_id', authMiddleware, permissoes.usuario('us_id'), async (req, res) => {
     try {
         const [pastas] = await pool.query(`
             SELECT 
@@ -976,7 +1171,7 @@ app.get('/api/compartilhados/:us_id', authMiddleware, async (req, res) => {
             FROM compartilhamentos c
             JOIN pastas p ON c.pasta_id = p.id
             JOIN usuarios u ON p.usuario_id = u.id
-            WHERE c.usuario_compartilhado_id = ?
+            WHERE c.usuario_compartilhado_id = ? AND p.excluido_em IS NULL
         `, [req.params.us_id]);
         
         res.json(pastas);
@@ -989,7 +1184,7 @@ app.get('/api/compartilhados/:us_id', authMiddleware, async (req, res) => {
 app.delete('/api/compartilhamentos/:pasta_id', authMiddleware, async (req, res) => {
     try {
         const { pasta_id } = req.params;
-        const { usuario_id } = req.query;
+        const usuario_id = req.usuario.id;
         
         console.log('Removendo compartilhamento:', { pasta_id, usuario_id });
         
@@ -1008,7 +1203,7 @@ app.delete('/api/compartilhamentos/:pasta_id', authMiddleware, async (req, res) 
     }
 });
 
-app.put('/api/usuarios/:id', authMiddleware, async (req, res) => {
+app.put('/api/usuarios/:id', authMiddleware, permissoes.usuario('id'), async (req, res) => {
     try {
         const { id } = req.params;
         const { nome, email, senha } = req.body;
@@ -1103,6 +1298,6 @@ app.get('/favicon.ico', async (req, res) => {
     }
 });
 
-app.listen(PORT, HOST, () => {
+lixeira.iniciar().then(duplicados.iniciar).then(versoesLinks.iniciar).then(linksPastas.iniciar).then(produtividade.iniciar).then(lixeira.iniciarLimpeza).then(() => app.listen(PORT, HOST, () => {
     console.log(`✅ Servidor rodando na porta ${PORT}`);
-});
+})).catch(error => { console.error(error); process.exit(1); });

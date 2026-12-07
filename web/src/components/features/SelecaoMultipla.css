@@ -1,0 +1,137 @@
+.selecao-multipla-acoes { display:flex; flex-wrap:wrap; gap:.5rem; }
+.selecao-multipla-conteudo { display:flex; flex-direction:column; gap:1rem; min-width:0; }
+.selecao-multipla-lista { display:flex; flex-direction:column; max-height:40vh; overflow:auto; gap:.4rem; }
+.selecao-multipla-conteudo label { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; }
+.selecao-multipla-lista label,.selecao-multipla-grupo { border:1px solid var(--border-base); border-radius:var(--radius-md); padding:.65rem; overflow-wrap:anywhere; }
+.selecao-multipla-lista span { flex:1; min-width:0; overflow-wrap:anywhere; }
+.selecao-multipla-conteudo select { max-width:100%; background:var(--bg-surface); color:var(--text-primary); border:1px solid var(--border-base); padding:.5rem; }
+.selecao-multipla-acoes .btn { flex:0 0 auto; }
+.selecao-multipla-acoes { justify-content:flex-end; }
+
+
+.selecao-multipla-acoes-explorador { justify-content:flex-start; }
+.duplicados-grupo { border:1px solid var(--border-base); border-radius:var(--radius-lg); overflow:hidden; min-width:0; }
+.duplicados-grupo > header { display:flex; align-items:center; flex-wrap:wrap; gap:.55rem; padding:.8rem 1rem; background:var(--bg-body); color:var(--text-soft); font-size:.85rem; }
+.duplicados-grupo > header > svg { color:var(--accent-base); }
+.duplicados-grupo > header > small { margin-left:auto; color:var(--text-muted); font-size:.75rem; }
+.duplicados-item { display:flex; align-items:flex-start; gap:.75rem; padding:1rem; border-top:1px solid var(--border-base); }
+.duplicados-icone { display:grid; place-items:center; width:40px; height:40px; flex-shrink:0; border-radius:var(--radius-md); background:var(--bg-hover); color:var(--accent-base); }
+.duplicados-identidade { min-width:0; flex:1; display:flex; flex-direction:column; gap:.4rem; }
+.duplicados-identidade > strong { font-size:.85rem; overflow-wrap:anywhere; }
+.duplicados-caminho,.duplicados-caminho > span { display:flex; align-items:center; flex-wrap:wrap; gap:.25rem; min-width:0; color:var(--text-muted); font-size:.72rem; }
+.duplicados-caminho button { display:inline-flex; align-items:center; gap:.3rem; border:0; padding:.25rem .35rem; border-radius:var(--radius-sm); background:transparent; color:var(--accent-base); text-align:left; overflow-wrap:anywhere; max-width:100%; }
+.duplicados-caminho button:hover { background:var(--bg-hover); text-decoration:underline; }
+.duplicados-caminho svg { flex-shrink:0; }
+
+
+.selecao-painel-inativo,
+.selecao-painel-ativo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.selecao-painel-inativo {
+  flex: 0 1 auto;
+}
+
+.selecao-painel-ativo {
+  flex: 1 1 100%;
+  width: 100%;
+  gap: .75rem;
+  padding: .85rem;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  box-sizing: border-box;
+}
+
+.selecao-painel-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .65rem;
+  min-width: 0;
+}
+
+.selecao-painel-controles,
+.selecao-painel-acoes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .45rem;
+  min-width: 0;
+}
+
+.selecao-painel-contador {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: .75rem;
+  white-space: nowrap;
+}
+
+.selecao-painel-contador strong {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 .4rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--accent-base) 14%, transparent);
+  color: var(--accent-base);
+  font-size: .8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.selecao-painel-acoes {
+  padding-top: .75rem;
+  border-top: 1px solid var(--border-base);
+}
+
+.selecao-painel-acoes > .btn:last-child {
+  margin-left: auto;
+}
+
+.selecao-painel-ativo .btn {
+  min-height: 34px;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .selecao-painel-ativo {
+    padding: .65rem;
+    gap: .65rem;
+  }
+
+  .selecao-painel-controles {
+    width: 100%;
+  }
+
+  .selecao-painel-controles > .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .selecao-painel-contador {
+    margin-left: 0;
+  }
+
+  .selecao-painel-acoes {
+    padding-top: .65rem;
+  }
+
+  .selecao-painel-acoes > .btn {
+    flex: 1 1 calc(50% - .45rem);
+    justify-content: center;
+  }
+
+  .selecao-painel-acoes > .btn:last-child {
+    margin-left: 0;
+  }
+}

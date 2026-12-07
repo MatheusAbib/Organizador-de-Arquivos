@@ -1,10 +1,25 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FiAlertTriangle, FiCopy, FiEdit2, FiFolder, FiFolderPlus, FiMove, FiRefreshCw, FiSave, FiShare2, FiTrash2, FiUploadCloud } from 'react-icons/fi'
+import { podeVisualizar } from '@/utils/formatosVisualizacao'
+import { PesquisaAvancada, filtrosVazios, correspondeFiltros } from '@/components/features/PesquisaAvancada'
+import { ProgressoUploads, type Envio } from '@/components/features/ProgressoUploads'
+import { usePreferencias } from '@/hooks/usePreferencias'
+import { useAtalhosTeclado } from '@/hooks/useAtalhosTeclado'
+import { listarRecentes, registrarRecente, limparRecentes, listarEtiquetas, type Recente, type Etiquetas } from '@/services/produtividade'
+import { LinksPasta } from '@/components/features/LinksPasta'
+import { IconeTipoArquivo } from '@/components/features/IconeTipoArquivo'
+import { api } from '@/services/api'
+import { SelecaoMultipla } from '@/components/features/SelecaoMultipla'
+import { GestaoLixeira } from '@/components/features/GestaoLixeira'
+import { obterCaminhoPastas } from '@/utils/caminhoPastas'
+import { DetalhesArquivo } from '@/components/features/DetalhesArquivo'
+import { PainelLateral } from '@/components/ui/PainelLateral'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { FiAlertTriangle, FiEdit2, FiFolder, FiFolderPlus, FiMove, FiRefreshCw, FiSave, FiShare2, FiTrash2, FiUploadCloud } from 'react-icons/fi'
 import { AppLayout } from '@/components/layout/AppLayout'
+import { CabecalhoArquivos } from '@/components/features/CabecalhoArquivos'
 import { Sidebar } from '@/components/features/Sidebar'
-import { BarraAcoes, type Visualizacao } from '@/components/features/BarraAcoes'
+import { BarraAcoes } from '@/components/features/BarraAcoes'
 import { UploadZone } from '@/components/features/UploadZone'
-import { FiltrosTipo, type TipoFiltro } from '@/components/features/FiltrosTipo'
+import type { TipoFiltro } from '@/components/features/FiltrosTipo'
 import { CardArquivo } from '@/components/features/CardArquivo'
 import { LinhaArquivo } from '@/components/features/LinhaArquivo'
 import { VisualizadorArquivo } from '@/components/features/VisualizadorArquivo'
@@ -85,25 +100,78 @@ const [pastas, setPastas] = useState<Pasta[]>([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
 
+  const [pastasAbertas, setPastasAbertas] = useState(() => window.matchMedia('(min-width: 900px)').matches)
   const [busca, setBusca] = useState('')
-  const [visualizacao, setVisualizacao] = useState<Visualizacao>('grid')
+  const { preferencias, setPreferencias } = usePreferencias(usuario?.id)
+  const { visualizacao, ordenacao, fileiras: fileirasPorPagina } = preferencias
+
+  const [recentesAtivos, setRecentesAtivos] = useState(false)
+  const [recentes, setRecentes] = useState<Recente[]>([])
+  const [etiquetas, setEtiquetas] = useState<Etiquetas>({})
+  const [filtrosAvancados, setFiltrosAvancados] = useState(filtrosVazios)
+  const [pesquisaAberta, setPesquisaAberta] = useState(false)
+  const [pesquisaGlobal, setPesquisaGlobal] = useState(false)
+  const [envios, setEnvios] = useState<Envio[]>([])
+  const [limpandoRecentes, setLimpandoRecentes] = useState(false)
+
+  useEffect(() => {
+    let ativo = true
+    setRecentes([])
+    setEtiquetas({})
+
+    if (!usuario) return
+
+    Promise.all([listarRecentes(), listarEtiquetas()]).then(([historico, tags]) => {
+      if (ativo) {
+        setRecentes(historico)
+        setEtiquetas(tags)
+      }
+    }).catch(() => {
+      if (ativo) toast.erro('Não foi possível carregar os recursos de produtividade.')
+    })
+
+    return () => { ativo = false }
+  }, [usuario?.id])
+
+  function atualizarEnvio(id: string, dados: Partial<Envio>) {
+    setEnvios(atual => atual.map(e => e.id === id ? { ...e, ...dados } : e))
+  }
   const gridArquivosRef = useRef<HTMLDivElement | null>(null)
   const [colunasGrid, setColunasGrid] = useState(4)
-  const [fileirasPorPagina, setFileirasPorPagina] = useState(2)
+
 
   const [filtro, setFiltro] = useState<TipoFiltro>('todos')
+  const [modoSelecao, setModoSelecao] = useState(false)
+  const [selecionados, setSelecionados] = useState<string[]>([])
+  const [selecaoOcupada, setSelecaoOcupada] = useState(false)
+  const [acaoMultipla, setAcaoMultipla] = useState<'excluir' | 'mover' | null>(null)
   const [pastaAtiva, setPastaAtiva] = useState<number | null>(null)
   const [pastaCompartilhadaAtiva, setPastaCompartilhadaAtiva] = useState<
     CompartilhamentoRecebido | null
   >(null)
 
+  const [arquivoSelecionadoId, setArquivoSelecionadoId] = useState<number | null>(null)
+  const [detalhesSobreFavoritos, setDetalhesSobreFavoritos] = useState(false)
+
+  useEffect(() => {
+    if (arquivoSelecionadoId === null) {
+      setDetalhesSobreFavoritos(false)
+    }
+  }, [arquivoSelecionadoId])
+
+  useEffect(() => {
+    if (!favoritos.modalAberto && detalhesSobreFavoritos) {
+      setArquivoSelecionadoId(null)
+      setDetalhesSobreFavoritos(false)
+    }
+  }, [favoritos.modalAberto, detalhesSobreFavoritos])
   const [arquivoRenomeando, setArquivoRenomeando] = useState<Arquivo | null>(null)
   const [novoNome, setNovoNome] = useState('')
   const [arquivoDeletando, setArquivoDeletando] = useState<Arquivo | null>(null)
   const [arquivoAberto, setArquivoAberto] = useState<Arquivo | null>(null)
   const [arquivoComentando, setArquivoComentando] = useState<Arquivo | null>(null)
   const [modalFormatos, setModalFormatos] = useState(false)
-  const [modalSeletor, setModalSeletor] = useState(false)
+  const [pastaSeletor, setPastaSeletor] = useState<Pasta | null>(null)
 
   const [modalNovaPasta, setModalNovaPasta] = useState(false)
   const [nomeNovaPasta, setNomeNovaPasta] = useState('')
@@ -124,6 +192,7 @@ const [pastas, setPastas] = useState<Pasta[]>([])
   const [movendo, setMovendo] = useState(false)
 
   const [pastaCompartilhando, setPastaCompartilhando] = useState<Pasta | null>(null)
+  const [abaCompartilhar, setAbaCompartilhar] = useState<'email' | 'link'>('email')
   const [emailCompartilhar, setEmailCompartilhar] = useState('')
   const [permissaoCompartilhar, setPermissaoCompartilhar] = useState<Permissao>('visualizar')
   const [compartilhando, setCompartilhando] = useState(false)
@@ -196,8 +265,8 @@ const [pastas, setPastas] = useState<Pasta[]>([])
 
   useEffect(() => {
     const intervalo = setInterval(() => {
-      void carregarTudo(true)
-    }, 5000)
+      if (document.visibilityState === 'visible') void carregarTudo(true)
+    }, 15000)
 
     return () => clearInterval(intervalo)
   }, [carregarTudo])
@@ -242,10 +311,40 @@ const [pastas, setPastas] = useState<Pasta[]>([])
     void recarregarPastaAtiva()
   }, [recarregarPastaAtiva])
 
+  const [ordensPersonalizadas, setOrdensPersonalizadas] = useState<Record<string, number[]>>({})
+  const reordenandoRef = useRef(false)
+
+  useEffect(() => {
+    setOrdensPersonalizadas({})
+    if (!usuario) return
+
+    let ativo = true
+
+    api.get<Record<string, number[]>>('/ordem-arquivos').then(({ data }) => {
+      if (ativo) setOrdensPersonalizadas(data)
+    }).catch(() => {
+      if (ativo) toast.erro('Não foi possível carregar a ordem dos arquivos.')
+    })
+
+    return () => { ativo = false }
+  }, [usuario?.id])
+
   const arquivosFiltrados = useMemo(() => {
     let lista: Arquivo[]
 
-    if (pastaAtiva !== null) {
+    if (recentesAtivos || pesquisaGlobal) {
+      const unicos = new Map<number, Arquivo>()
+
+      for (const arquivo of [...todosArquivos, ...arquivos, ...arquivosCompartilhados]) {
+        if (Number(arquivo.usuario_id) === Number(usuario?.id)) {
+          unicos.set(arquivo.id, arquivo)
+        }
+      }
+
+      lista = recentesAtivos
+        ? recentes.map(r => unicos.get(r.arquivo_id)).filter((a): a is Arquivo => !!a)
+        : [...unicos.values()]
+    } else if (pastaAtiva !== null) {
       lista = arquivosCompartilhados.filter((a) => a.pasta_id === pastaAtiva)
     } else {
       lista = [...arquivos]
@@ -260,8 +359,95 @@ const [pastas, setPastas] = useState<Pasta[]>([])
       lista = lista.filter((a) => a.nome_original.toLowerCase().includes(termo))
     }
 
-    return lista
-  }, [arquivos, arquivosCompartilhados, filtro, busca, pastaAtiva])
+    lista = lista.filter(a => correspondeFiltros(a, filtrosAvancados, etiquetas[a.id] ?? []))
+
+    if (recentesAtivos) return lista
+
+    if (ordenacao === 'nome-asc') return lista.sort((a, b) => a.nome_original.localeCompare(b.nome_original, 'pt-BR'))
+    if (ordenacao === 'nome-desc') return lista.sort((a, b) => b.nome_original.localeCompare(a.nome_original, 'pt-BR'))
+    if (ordenacao === 'data-desc') return lista.sort((a, b) => new Date(b.data_upload).getTime() - new Date(a.data_upload).getTime())
+    if (ordenacao === 'data-asc') return lista.sort((a, b) => new Date(a.data_upload).getTime() - new Date(b.data_upload).getTime())
+    if (ordenacao === 'tamanho-desc') return lista.sort((a, b) => Number(b.tamanho) - Number(a.tamanho))
+    if (ordenacao === 'tamanho-asc') return lista.sort((a, b) => Number(a.tamanho) - Number(b.tamanho))
+    if (pesquisaGlobal) return lista
+
+    const ordem = ordensPersonalizadas[String(pastaAtiva ?? 'raiz')] ?? []
+    const posicoes = new Map(ordem.map((id, indice) => [id, indice]))
+
+    return lista.sort((a, b) =>
+      (posicoes.get(a.id) ?? Number.MAX_SAFE_INTEGER) -
+      (posicoes.get(b.id) ?? Number.MAX_SAFE_INTEGER)
+    )
+  }, [arquivos, arquivosCompartilhados, filtro, busca, pastaAtiva, ordensPersonalizadas, recentesAtivos, recentes, pesquisaGlobal, todosArquivos, usuario?.id, filtrosAvancados, etiquetas, ordenacao])
+
+  useEffect(() => { setModoSelecao(false); setSelecionados([]) }, [pastaAtiva, busca, filtro])
+  function alternarItem(chave: string) {
+    if (!selecaoOcupada) setSelecionados(v => v.includes(chave) ? v.filter(k => k !== chave) : [...v, chave])
+  }
+
+  useEffect(() => {
+    async function reordenar(evento: Event) {
+      const { origem, destino, pastaId, antes } = (evento as CustomEvent<{
+        origem: number
+        destino: number
+        pastaId: number | null
+        antes: boolean
+      }>).detail
+
+      if (recentesAtivos || pesquisaGlobal || !usuario || modoSelecao || movendo || reordenandoRef.current || pastaCompartilhadaAtiva || pastaId !== pastaAtiva) return
+
+      const chave = String(pastaId ?? 'raiz')
+      const lista = (pastaId === null ? arquivos : arquivosCompartilhados)
+        .filter(a => a.pasta_id === pastaId && Number(a.usuario_id) === Number(usuario.id))
+
+      const ordemAnterior = ordensPersonalizadas[chave] ?? []
+      const posicoes = new Map(ordemAnterior.map((id, indice) => [id, indice]))
+
+      const ids = [...lista].sort((a, b) =>
+        (posicoes.get(a.id) ?? Number.MAX_SAFE_INTEGER) -
+        (posicoes.get(b.id) ?? Number.MAX_SAFE_INTEGER)
+      ).map(a => a.id)
+
+      if (!ids.includes(origem) || !ids.includes(destino) || origem === destino) return
+
+      const novaOrdem = ids.filter(id => id !== origem)
+      const indice = novaOrdem.indexOf(destino)
+
+      novaOrdem.splice(indice + (antes ? 0 : 1), 0, origem)
+
+      if (novaOrdem.every((id, i) => id === ids[i])) return
+
+      reordenandoRef.current = true
+      setOrdensPersonalizadas(atual => ({ ...atual, [chave]: novaOrdem }))
+      setPreferencias(atual => ({ ...atual, ordenacao: 'manual' }))
+
+      try {
+        await api.put('/ordem-arquivos', {
+          pasta_id: pastaId,
+          ids: novaOrdem
+        })
+        toast.sucesso('Ordem dos arquivos atualizada.')
+      } catch {
+        setOrdensPersonalizadas(atual => ({ ...atual, [chave]: ordemAnterior }))
+        toast.erro('Não foi possível salvar a ordem dos arquivos.')
+      } finally {
+        reordenandoRef.current = false
+      }
+    }
+
+    window.addEventListener('organizador:reordenar-arquivo', reordenar)
+    return () => window.removeEventListener('organizador:reordenar-arquivo', reordenar)
+  }, [usuario, modoSelecao, movendo, pastaAtiva, pastaCompartilhadaAtiva, arquivos, arquivosCompartilhados, ordensPersonalizadas, toast, recentesAtivos, pesquisaGlobal, setPreferencias])
+
+  const arquivoSelecionado =
+    arquivosFiltrados.find(a => a.id === arquivoSelecionadoId) ??
+    todosArquivos.find(a => a.id === arquivoSelecionadoId) ??
+    arquivos.find(a => a.id === arquivoSelecionadoId) ??
+    arquivosCompartilhados.find(a => a.id === arquivoSelecionadoId)
+
+  useEffect(() => {
+    setArquivoSelecionadoId(null)
+  }, [pastaAtiva, busca, filtro])
 
 useEffect(() => {
   if (visualizacao !== 'grid') return
@@ -295,7 +481,7 @@ const paginacao = usePaginacao(
 )
 
 function mudarFileiras(novasFileiras: number) {
-  setFileirasPorPagina(novasFileiras)
+  setPreferencias(atual => ({ ...atual, fileiras: novasFileiras }))
   paginacao.resetar()
 }
 
@@ -304,17 +490,39 @@ function mudarFileiras(novasFileiras: number) {
   }, [busca, filtro, visualizacao, pastaAtiva])
 
   const contagensPorTipo = useMemo(() => {
-    const contagens: Partial<Record<TipoFiltro, number>> = { todos: arquivos.length }
-    for (const a of arquivos) {
+    let lista: Arquivo[]
+
+    if (pesquisaGlobal || recentesAtivos) {
+      const unicos = new Map<number, Arquivo>()
+
+      for (const arquivo of [...todosArquivos, ...arquivos, ...arquivosCompartilhados]) {
+        if (Number(arquivo.usuario_id) === Number(usuario?.id)) {
+          unicos.set(arquivo.id, arquivo)
+        }
+      }
+
+      lista = recentesAtivos
+        ? recentes.map(r => unicos.get(r.arquivo_id)).filter((a): a is Arquivo => !!a)
+        : [...unicos.values()]
+    } else {
+      lista = pastaAtiva === null
+        ? arquivos
+        : arquivosCompartilhados.filter(a => a.pasta_id === pastaAtiva)
+    }
+
+    const contagens: Partial<Record<TipoFiltro, number>> = { todos: lista.length }
+
+    for (const a of lista) {
       contagens[a.tipo_arquivo] = (contagens[a.tipo_arquivo] ?? 0) + 1
     }
+
     return contagens
-  }, [arquivos, arquivosCompartilhados])
+  }, [arquivos, arquivosCompartilhados, todosArquivos, pastaAtiva, pesquisaGlobal, recentesAtivos, recentes, usuario?.id])
 
   const contagensArquivosPorPasta = useMemo(() => {
     const contagens: Record<number, number> = {}
 
-    const todosArquivosConhecidos = [...arquivos, ...arquivosCompartilhados]
+    const todosArquivosConhecidos = [...todosArquivos, ...arquivosCompartilhados]
     const idsUnicos = new Set<number>()
     const listaUnica = todosArquivosConhecidos.filter((a) => {
       if (idsUnicos.has(a.id)) return false
@@ -335,10 +543,10 @@ function mudarFileiras(novasFileiras: number) {
 
     pastas.forEach((p) => contarRecursivo(p.id))
     return contagens
-  }, [arquivos, arquivosCompartilhados, pastas])
+  }, [todosArquivos, arquivosCompartilhados, pastas])
 
   const subpastasDaAtiva = useMemo(() => {
-    if (pastaAtiva === null) return []
+    if (pastaAtiva === null || recentesAtivos || pesquisaGlobal) return []
 
     const dePastas = pastas.filter((p) => p.pasta_pai_id === pastaAtiva)
     const deCompartilhadas = subpastasCompartilhadas.filter(
@@ -353,41 +561,55 @@ function mudarFileiras(novasFileiras: number) {
     })
 
     return unificadas.sort((a, b) => a.nome.localeCompare(b.nome))
-  }, [pastas, subpastasCompartilhadas, pastaAtiva])
+  }, [pastas, subpastasCompartilhadas, pastaAtiva, recentesAtivos, pesquisaGlobal])
 
   function contarItensDaPasta(pastaId: number): number {
-    const arquivosDiretos = arquivosCompartilhados.filter(
-      (a) => a.pasta_id === pastaId
-    ).length
+    const arquivosDiretos = new Set(
+      [...todosArquivos, ...arquivosCompartilhados]
+        .filter(a => a.pasta_id === pastaId)
+        .map(a => a.id)
+    ).size
     const subpastasDiretas = pastas.filter((p) => p.pasta_pai_id === pastaId).length
     return arquivosDiretos + subpastasDiretas
   }
 
-  const caminhoPastas = useMemo(() => {
-    if (pastaAtiva === null) return []
+  const raizCompartilhada = useMemo<Pasta | null>(() => {
+    if (!pastaCompartilhadaAtiva) return null
 
-    if (pastaCompartilhadaAtiva) {
-      return [
-        {
-          id: pastaCompartilhadaAtiva.id,
-          usuario_id: pastaCompartilhadaAtiva.usuario_id,
-          nome: pastaCompartilhadaAtiva.nome,
-          pasta_pai_id: null,
-          favorito: pastaCompartilhadaAtiva.favorito,
-          data_criacao: pastaCompartilhadaAtiva.data_criacao
-        } as Pasta
-      ]
+    return {
+      id: pastaCompartilhadaAtiva.id,
+      usuario_id: pastaCompartilhadaAtiva.usuario_id,
+      nome: pastaCompartilhadaAtiva.nome,
+      pasta_pai_id: null,
+      favorito: pastaCompartilhadaAtiva.favorito,
+      data_criacao: pastaCompartilhadaAtiva.data_criacao
     }
+  }, [pastaCompartilhadaAtiva])
 
-    const caminho: Pasta[] = []
-    let atual: Pasta | undefined = pastas.find((p) => p.id === pastaAtiva)
-    while (atual) {
-      caminho.unshift(atual)
-      const paiId = atual.pasta_pai_id
-      atual = paiId ? pastas.find((p) => p.id === paiId) : undefined
-    }
-    return caminho
-  }, [pastaAtiva, pastas, pastaCompartilhadaAtiva])
+  const pastasConhecidas = useMemo(
+    () => [...subpastasCompartilhadas, ...pastas],
+    [pastas, subpastasCompartilhadas]
+  )
+
+  const caminhoPastas = useMemo(
+    () => obterCaminhoPastas(pastaAtiva, pastasConhecidas, raizCompartilhada),
+    [pastaAtiva, pastasConhecidas, raizCompartilhada]
+  )
+
+  function abrirRaiz() {
+    setRecentesAtivos(false)
+    setPesquisaGlobal(false)
+    setArquivoSelecionadoId(null)
+    setPastaAtiva(null)
+    setPastaCompartilhadaAtiva(null)
+  }
+
+  function navegarPeloCaminho(id: number) {
+    setRecentesAtivos(false)
+    setPesquisaGlobal(false)
+    setArquivoSelecionadoId(null)
+    setPastaAtiva(id)
+  }
 
   function abrirRenomear(arquivo: Arquivo) {
     setArquivoRenomeando(arquivo)
@@ -410,6 +632,7 @@ function mudarFileiras(novasFileiras: number) {
       setArquivos((atual) =>
         atual.map((a) => (a.id === arquivoRenomeando.id ? { ...a, nome_original: nome } : a))
       )
+      setArquivosCompartilhados(atual => atual.map(a => a.id === arquivoRenomeando.id ? { ...a, nome_original: nome } : a))
       toast.sucesso('Arquivo renomeado')
     } catch {
       toast.erro('Não foi possível renomear o arquivo')
@@ -425,6 +648,8 @@ function mudarFileiras(novasFileiras: number) {
     try {
       await deletarArquivo(arquivoDeletando.id)
       setArquivos((atual) => atual.filter((a) => a.id !== arquivoDeletando.id))
+      setArquivosCompartilhados(atual => atual.filter(a => a.id !== arquivoDeletando.id))
+      setArquivoSelecionadoId(null)
       toast.sucesso('Arquivo excluído')
       await recarregarPastaAtiva()
     } catch {
@@ -444,24 +669,59 @@ function mudarFileiras(novasFileiras: number) {
           a.id === arquivo.id ? { ...a, favorito: novoValor ? 1 : 0 } : a
         )
       )
+      setArquivosCompartilhados(atual => atual.map(a => a.id === arquivo.id ? { ...a, favorito: novoValor ? 1 : 0 } : a))
+      setTodosArquivos(atual => atual.map(a => a.id === arquivo.id ? { ...a, favorito: novoValor ? 1 : 0 } : a))
       toast.sucesso(novoValor ? 'Adicionado aos favoritos' : 'Removido dos favoritos')
     } catch {
       toast.erro('Não foi possível atualizar o favorito')
     }
   }
 
-  async function handleUpload(lista: FileList) {
+  function abrirEnvioPasta(pasta: Pasta) {
+    const seletor = document.createElement('input')
+    seletor.type = 'file'
+    seletor.multiple = true
+
+    seletor.onchange = () => {
+      if (seletor.files?.length) {
+        void handleUpload(seletor.files, pasta.id, pasta)
+      }
+    }
+
+    seletor.click()
+  }
+
+  async function handleUpload(lista: FileList, destino: number | null = pastaAtiva, pasta?: Pasta) {
     if (!usuario) return
 
     const arquivosArray = Array.from(lista)
+    const lote = arquivosArray.map(arq => ({
+      id: crypto.randomUUID(),
+      nome: arq.name,
+      progresso: 0,
+      estado: 'aguardando' as const
+    }))
+
+    setEnvios(atual => [...atual, ...lote])
     let sucessos = 0
     let falhas = 0
 
-    for (const arq of arquivosArray) {
+    for (const [indice, arq] of arquivosArray.entries()) {
+      const id = lote[indice].id
+      atualizarEnvio(id, { estado: 'enviando' })
+
       try {
-        await uploadArquivo(arq, usuario.id, pastaAtiva)
+        await uploadArquivo(arq, usuario.id, destino, progresso => {
+          atualizarEnvio(id, {
+            progresso,
+            estado: progresso === 100 ? 'processando' : 'enviando'
+          })
+        })
+
+        atualizarEnvio(id, { progresso: 100, estado: 'concluido' })
         sucessos++
       } catch {
+        atualizarEnvio(id, { estado: 'erro' })
         falhas++
       }
     }
@@ -470,8 +730,13 @@ function mudarFileiras(novasFileiras: number) {
       toast.sucesso(
         `${sucessos} arquivo${sucessos > 1 ? 's' : ''} enviado${sucessos > 1 ? 's' : ''}`
       )
-      await carregarTudo()
-      await recarregarPastaAtiva()
+      await carregarTudo(true)
+
+      if (pasta && pasta.id !== pastaAtiva) {
+        abrirPastaDestino(pasta)
+      } else {
+        await recarregarPastaAtiva()
+      }
     }
 
     if (falhas > 0) {
@@ -559,8 +824,13 @@ function mudarFileiras(novasFileiras: number) {
           .forEach((p) => fila.push(p.id))
       }
 
-      setPastas((atual) => atual.filter((p) => !idsRemovidos.has(p.id)))
-      setArquivos((atual) => atual.filter((a) => !a.pasta_id || !idsRemovidos.has(a.pasta_id)))
+      setPastas(atual => atual.filter(p => !idsRemovidos.has(p.id)))
+      setArquivos(atual => atual.filter(a => a.pasta_id === null || !idsRemovidos.has(a.pasta_id)))
+      setTodosArquivos(atual => atual.filter(a => a.pasta_id === null || !idsRemovidos.has(a.pasta_id)))
+      setArquivosCompartilhados(atual => atual.filter(a => a.pasta_id === null || !idsRemovidos.has(a.pasta_id)))
+      setSubpastasCompartilhadas(atual => atual.filter(p => !idsRemovidos.has(p.id)))
+
+      window.dispatchEvent(new Event('lixeira:atualizar'))
 
       if (pastaAtiva !== null && idsRemovidos.has(pastaAtiva)) {
         setPastaAtiva(null)
@@ -578,18 +848,29 @@ function mudarFileiras(novasFileiras: number) {
   function calcularConteudoPasta(pastaId: number) {
     const ids = new Set<number>()
     const fila = [pastaId]
+
     while (fila.length > 0) {
       const atual = fila.shift()!
+
+      if (ids.has(atual)) continue
+
       ids.add(atual)
+
       pastas
-        .filter((p) => p.pasta_pai_id === atual)
-        .forEach((p) => fila.push(p.id))
+        .filter(p => Number(p.pasta_pai_id) === atual)
+        .forEach(p => fila.push(Number(p.id)))
     }
 
-    const subpastas = ids.size - 1
-    const arquivosCount = arquivos.filter((a) => a.pasta_id && ids.has(a.pasta_id)).length
+    const arquivosCount = new Set(
+      todosArquivos
+        .filter(a => a.pasta_id !== null && ids.has(Number(a.pasta_id)))
+        .map(a => Number(a.id))
+    ).size
 
-    return { subpastas, arquivos: arquivosCount }
+    return {
+      subpastas: ids.size - 1,
+      arquivos: arquivosCount
+    }
   }
 
   async function recarregarCompartilhamentos() {
@@ -663,6 +944,7 @@ function mudarFileiras(novasFileiras: number) {
   }
 
   function abrirCompartilhar(pasta: Pasta) {
+    setAbaCompartilhar('email')
     setPastaCompartilhando(pasta)
     setEmailCompartilhar('')
     setPermissaoCompartilhar('visualizar')
@@ -693,16 +975,47 @@ function mudarFileiras(novasFileiras: number) {
     }
   }
 
-  function abrirSeletor() {
-    setModalSeletor(true)
+  function abrirPastaDestino(pasta: Pasta) {
+    if (pasta.usuario_id === usuario?.id) {
+      setPastaCompartilhadaAtiva(null)
+    }
+
+    setBusca('')
+    setFiltro('todos')
+    navegarPeloCaminho(pasta.id)
+  }
+
+  function abrirSeletorArquivos(pasta: Pasta) {
+    setPastaSeletor(pasta)
   }
 
   function arquivosAdicionados(ids: number[]) {
-    if (pastaAtiva === null) return
-    const setIds = new Set(ids)
-    setArquivos((atual) =>
-      atual.map((a) => (setIds.has(a.id) ? { ...a, pasta_id: pastaAtiva } : a))
+    if (!pastaSeletor) return
+
+    const destino = pastaSeletor.id
+    const idsAdicionados = new Set(ids)
+
+    const atualizar = (lista: Arquivo[]) =>
+      lista.map(arquivo =>
+        idsAdicionados.has(arquivo.id)
+          ? { ...arquivo, pasta_id: destino }
+          : arquivo
+      )
+
+    setArquivos(atual =>
+      atual.filter(arquivo => !idsAdicionados.has(arquivo.id))
     )
+
+    setTodosArquivos(atualizar)
+    setArquivosCompartilhados(atualizar)
+
+    abrirPastaDestino(pastaSeletor)
+
+    void carregarTudo(true)
+
+    if (destino === pastaAtiva) {
+      void recarregarPastaAtiva()
+    }
   }
 
   function abrirComentar(arquivo: Arquivo) {
@@ -722,6 +1035,128 @@ function mudarFileiras(novasFileiras: number) {
     setPastaDestino(arquivo.pasta_id)
   }
 
+  useEffect(() => {
+    function abrirMovimentacaoPasta(evento: Event) {
+      if (!usuario || selecaoOcupada || movendo) return
+
+      const { id, destino } = (evento as CustomEvent<{
+        id: number
+        destino?: number | null
+      }>).detail
+
+      const pasta = pastas.find(p =>
+        p.id === id && Number(p.usuario_id) === Number(usuario.id)
+      )
+
+      if (!pasta) return
+
+      if (destino !== undefined && destino !== null) {
+        const pastaDestino = pastas.find(p => p.id === destino)
+
+        if (!pastaDestino) return
+
+        if (obterCaminhoPastas(destino, pastas).some(p => p.id === id)) {
+          toast.erro('Não é possível mover uma pasta para dentro dela mesma.')
+          return
+        }
+      }
+
+      setArquivoMovendo(null)
+      setArquivoSelecionadoId(null)
+      setSelecionados([`pastas/${id}`])
+      setPastaDestino(destino === undefined ? pasta.pasta_pai_id : destino)
+      setAcaoMultipla('mover')
+    }
+
+    window.addEventListener('organizador:abrir-mover-pasta', abrirMovimentacaoPasta)
+
+    return () => {
+      window.removeEventListener('organizador:abrir-mover-pasta', abrirMovimentacaoPasta)
+    }
+  }, [usuario, pastas, selecaoOcupada, movendo, toast])
+
+  async function confirmarAcaoMultipla() {
+    if (!acaoMultipla || selecaoOcupada || !selecionados.length) return
+    setSelecaoOcupada(true)
+    const falhas: string[] = []
+    const itens = [...selecionados]
+    for (const chave of itens) {
+      try {
+        if (acaoMultipla === 'excluir') await api.delete(`/${chave}`)
+        else await api.put(`/${chave}/mover`, { pasta_id: pastaDestino })
+      } catch { falhas.push(chave) }
+    }
+    setSelecionados(falhas)
+    setAcaoMultipla(null)
+    if (itens.length > falhas.length) toast.sucesso(`${itens.length - falhas.length} itens atualizados com sucesso!`)
+    if (falhas.length) toast.erro(`${falhas.length} itens não puderam ser atualizados.`)
+    await carregarTudo(true)
+    await recarregarPastaAtiva()
+    setSelecaoOcupada(false)
+  }
+
+  const [movimentoArraste, setMovimentoArraste] = useState<{
+    arquivo: Arquivo
+    destino: number | null
+    nomeDestino: string
+  } | null>(null)
+
+  const moverPorArraste = useCallback((id: number, origem: number | null, destino: number | null) => {
+    if (!usuario || movendo || modoSelecao || origem === destino) return
+
+    const arquivo = [...arquivos, ...todosArquivos, ...arquivosCompartilhados].find(a => a.id === id)
+
+    if (!arquivo || Number(arquivo.usuario_id) !== Number(usuario.id) || arquivo.pasta_id !== origem) return
+
+    const pasta = destino === null ? null : pastas.find(p => p.id === destino && Number(p.usuario_id) === Number(usuario.id))
+
+    if (destino !== null && !pasta) return
+
+    setMovimentoArraste({
+      arquivo,
+      destino,
+      nomeDestino: pasta?.nome ?? 'Raiz principal'
+    })
+  }, [usuario, movendo, modoSelecao, arquivos, todosArquivos, arquivosCompartilhados, pastas])
+
+  useEffect(() => {
+    function receber(evento: Event) {
+      const { id, origem, destino } = (evento as CustomEvent<{
+        id: number
+        origem: number | null
+        destino: number | null
+      }>).detail
+
+      moverPorArraste(id, origem, destino)
+    }
+
+    window.addEventListener('organizador:mover-arquivo', receber)
+    return () => window.removeEventListener('organizador:mover-arquivo', receber)
+  }, [moverPorArraste])
+
+  async function confirmarMovimentoArraste() {
+    if (!movimentoArraste || movendo) return
+
+    setMovendo(true)
+
+    try {
+      await moverArquivo(movimentoArraste.arquivo.id, movimentoArraste.destino)
+
+      setArquivoSelecionadoId(null)
+      setMovimentoArraste(null)
+
+      await carregarTudo(true)
+      await recarregarPastaAtiva()
+
+      toast.sucesso('Arquivo movido com sucesso!')
+    } catch {
+      toast.erro('Não foi possível mover o arquivo.')
+    } finally {
+      setMovendo(false)
+    }
+  }
+
+
   async function confirmarMover() {
     if (!arquivoMovendo) return
 
@@ -736,6 +1171,7 @@ function mudarFileiras(novasFileiras: number) {
       setArquivos((atual) =>
         atual.map((a) => (a.id === arquivoMovendo.id ? { ...a, pasta_id: pastaDestino } : a))
       )
+      setArquivosCompartilhados(atual => atual.map(a => a.id === arquivoMovendo.id ? { ...a, pasta_id: pastaDestino } : a))
       toast.sucesso('Arquivo movido')
       await recarregarPastaAtiva()
       setArquivoMovendo(null)
@@ -747,22 +1183,21 @@ function mudarFileiras(novasFileiras: number) {
   }
 
   function handleAbrirArquivo(arquivo: Arquivo) {
-    if (
-      arquivo.tipo_arquivo === 'imagem' ||
-      arquivo.tipo_arquivo === 'texto' ||
-      arquivo.tipo_arquivo === 'pdf' ||
-      arquivo.tipo_arquivo === 'word' ||
-      arquivo.tipo_arquivo === 'excel' ||
-      arquivo.tipo_arquivo === 'powerpoint'
-    ) {
+    if (podeVisualizar(arquivo)) {
       setArquivoAberto(arquivo)
+
+      if (Number(arquivo.usuario_id) === Number(usuario?.id)) {
+        void registrarRecente(arquivo.id).then(() => listarRecentes()).then(setRecentes).catch(() => {
+          toast.erro('Não foi possível registrar o acesso ao arquivo.')
+        })
+      }
       return
     }
-    window.open(`/uploads/${arquivo.nome_arquivo}`, '_blank')
+    window.open(`/uploads/${encodeURIComponent(arquivo.nome_arquivo)}`, '_blank')
   }
 
   function handleBaixarArquivo(arquivo: Arquivo) {
-    const url = `/uploads/${arquivo.nome_arquivo}`
+    const url = `/uploads/${encodeURIComponent(arquivo.nome_arquivo)}`
     const link = document.createElement('a')
     link.href = url
     link.download = arquivo.nome_original
@@ -777,14 +1212,13 @@ function mudarFileiras(novasFileiras: number) {
 
   useEffect(() => {
     const idsUnicos = new Set<number>()
-    const todos = [...arquivos, ...arquivosCompartilhados].filter((a) => {
+    const todos = [...arquivos, ...arquivosCompartilhados, ...todosArquivos].filter((a) => {
       if (idsUnicos.has(a.id)) return false
       idsUnicos.add(a.id)
       return true
     })
     favoritos.sincronizar(todos)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [arquivos])
+  }, [arquivos, arquivosCompartilhados, todosArquivos, favoritos.sincronizar])
 
   useEffect(() => {
     favoritos.registrarHandlers({
@@ -793,6 +1227,23 @@ function mudarFileiras(novasFileiras: number) {
       onAlternarFavorito: handleFavoritar
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    function selecionarFavorito(evento: Event) {
+      const arquivo = (evento as CustomEvent<Arquivo>).detail
+
+      setDetalhesSobreFavoritos(true)
+      setModoSelecao(false)
+      setSelecionados([])
+      setArquivoSelecionadoId(arquivo.id)
+    }
+
+    window.addEventListener('organizador:selecionar-favorito', selecionarFavorito)
+
+    return () => {
+      window.removeEventListener('organizador:selecionar-favorito', selecionarFavorito)
+    }
   }, [])
 
   const validacaoNovaPasta = useMemo(
@@ -817,6 +1268,42 @@ function mudarFileiras(novasFileiras: number) {
 
   const podeEditar = !pastaCompartilhadaAtiva || pastaCompartilhadaAtiva.permissao === 'editar'
 
+  useEffect(() => {
+    paginacao.resetar()
+    setModoSelecao(false)
+    setSelecionados([])
+    setArquivoSelecionadoId(null)
+  }, [recentesAtivos, pesquisaGlobal, filtrosAvancados, ordenacao])
+
+  useAtalhosTeclado({
+    selecionar: () => {
+      if (selecaoOcupada) return
+      setModoSelecao(true)
+      setArquivoSelecionadoId(null)
+      setSelecionados([
+        ...arquivosFiltrados.filter(a => a.usuario_id === usuario?.id).map(a => `arquivos/${a.id}`),
+        ...subpastasDaAtiva.filter(p => p.usuario_id === usuario?.id).map(p => `pastas/${p.id}`)
+      ])
+    },
+    excluir: () => {
+      if (selecaoOcupada || movendo) return
+      if (modoSelecao && selecionados.length) setAcaoMultipla('excluir')
+      else if (arquivoSelecionado && podeEditar) setArquivoDeletando(arquivoSelecionado)
+    },
+    renomear: () => {
+      if (arquivoSelecionado && podeEditar && !modoSelecao) abrirRenomear(arquivoSelecionado)
+    },
+    cancelar: () => {
+      if (selecaoOcupada) return
+      setModoSelecao(false)
+      setSelecionados([])
+      setArquivoSelecionadoId(null)
+    },
+    enviar: () => {
+      if (podeEditar && !recentesAtivos && !pesquisaGlobal) document.getElementById('dashboard-upload-input')?.click()
+    }
+  })
+
   const propsComuns = {
     onFavoritar: handleFavoritar,
     onDeletar: setArquivoDeletando,
@@ -830,9 +1317,23 @@ function mudarFileiras(novasFileiras: number) {
   }
 
   return (
-    <AppLayout>
+    <AppLayout fundoDecorativo acoes={<GestaoLixeira onAtualizar={() => { void carregarTudo(true); void recarregarPastaAtiva() }} />}>
       <div className="dashboard-shell">
+        <div id="dashboard-pastas" className="dashboard-pastas" hidden={!pastasAbertas}>
         <Sidebar
+          recentesAtivos={recentesAtivos}
+          onRecentes={() => {
+            abrirRaiz()
+            setRecentesAtivos(true)
+            setPesquisaAberta(false)
+            setBusca('')
+            setFiltro('todos')
+            setFiltrosAvancados(filtrosVazios)
+            setModoSelecao(false)
+            setSelecionados([])
+            void listarRecentes().then(setRecentes).catch(() => toast.erro('Não foi possível carregar os arquivos recentes.'))
+          }}
+          onSoltarArquivo={moverPorArraste}
           pastas={pastas}
           subpastasCompartilhadas={subpastasCompartilhadas}
           pastaAtiva={pastaAtiva}
@@ -840,23 +1341,24 @@ function mudarFileiras(novasFileiras: number) {
           compartilhadosComigo={compartilhadosComigo}
           compartilhadosPorMim={compartilhadosPorMim}
           onSelecionarPasta={(id) => {
+            setRecentesAtivos(false)
+            setPesquisaGlobal(false)
             setPastaAtiva(id)
             setPastaCompartilhadaAtiva(null)
           }}
           onAbrirCompartilhada={(id) => {
+            setRecentesAtivos(false)
+            setPesquisaGlobal(false)
             const comp = compartilhadosComigo.find((c) => c.id === id)
             setPastaAtiva(id)
             setPastaCompartilhadaAtiva(comp ?? null)
           }}
           onNovaPasta={() => abrirModalNovaPasta(pastaAtiva)}
+          onEnviarArquivos={abrirEnvioPasta}
           onRenomearPasta={abrirRenomearPasta}
           onDeletarPasta={abrirDeletarPasta}
           onCompartilharPasta={abrirCompartilhar}
-          onAdicionarExistentes={(pasta) => {
-            setPastaCompartilhadaAtiva(null)
-            setPastaAtiva(pasta.id)
-            setModalSeletor(true)
-          }}
+          onAdicionarExistentes={abrirSeletorArquivos}
           onAdicionarSubpasta={(pasta) => {
             setPastaCompartilhadaAtiva(null)
             setPastaAtiva(pasta.id)
@@ -866,95 +1368,68 @@ function mudarFileiras(novasFileiras: number) {
           onRemoverCompartilhamentoFeito={abrirRemoverCompartilhamentoFeito}
           onRemoverCompartilhamentoRecebido={abrirRemoverCompartilhamentoRecebido}
         />
+        </div>
         <section className="dashboard-conteudo">
+          <CabecalhoArquivos
+            onInformacoes={() => setModalFormatos(true)}
+            modoSelecao={modoSelecao}
+            acoes={<SelecaoMultipla key={pastaAtiva ?? "raiz"} modo={modoSelecao} onModo={v => { setModoSelecao(v); setSelecionados([]); setArquivoSelecionadoId(null) }} selecionados={selecionados} onSelecionados={setSelecionados} onOcupado={setSelecaoOcupada} onExcluir={() => setAcaoMultipla('excluir')} onMover={() => { setPastaDestino(null); setAcaoMultipla('mover') }} arquivos={arquivosFiltrados.filter(a => a.usuario_id === usuario?.id)} pastas={pastaAtiva !== null ? subpastasDaAtiva.filter(p => p.usuario_id === usuario?.id) : []} destinos={pastas} onNavegar={id => { if (id === null) { setBusca(''); setFiltro('todos'); abrirRaiz() } else { const pasta = pastas.find(p => p.id === id); if (pasta) abrirPastaDestino(pasta) } }} onAtualizar={() => { void carregarTudo(true); void recarregarPastaAtiva() }} />}
+            caminhoPastas={caminhoPastas}
+            compartilhado={!!pastaCompartilhadaAtiva}
+            onRaiz={abrirRaiz}
+            onPasta={setPastaAtiva}
+            onPastas={() => setPastasAbertas(v => !v)}
+            pastasAbertas={pastasAbertas}
+          />
+
           <BarraAcoes
+            filtros={
+              <PesquisaAvancada
+              formato={filtro}
+              onFormato={setFiltro}
+              contagensFormatos={contagensPorTipo}
+            filtros={filtrosAvancados}
+            onChange={setFiltrosAvancados}
+            aberto={pesquisaAberta}
+            onAbrir={() => setPesquisaAberta(v => !v)}
+            etiquetas={[...new Set(Object.values(etiquetas).flat())].sort()}
+            ordenacao={ordenacao}
+            onOrdenacao={valor => setPreferencias(atual => ({ ...atual, ordenacao: valor }))}
+            global={pesquisaGlobal}
+            onGlobal={valor => {
+              setPesquisaGlobal(valor)
+              if (valor) setRecentesAtivos(false)
+            }}
+          />
+            }
             busca={busca}
             onBuscaChange={setBusca}
             visualizacao={visualizacao}
-            onVisualizacaoChange={setVisualizacao}
-            onUpload={handleUpload}
-            mostrarAcoes={podeEditar}
+            onVisualizacaoChange={valor => setPreferencias(atual => ({ ...atual, visualizacao: valor }))}
           />
 
-          {caminhoPastas.length > 0 && (
-            <nav className="dashboard-caminho" aria-label="Caminho da pasta">
-              <FiFolder className="dashboard-caminho-icon" />
-              <button
-                type="button"
-                className="dashboard-caminho-item"
-                onClick={() => {
-                  setPastaAtiva(null)
-                  setPastaCompartilhadaAtiva(null)
-                }}
-              >
-                Raiz
-              </button>
-              {caminhoPastas.map((pasta, i) => {
-                const ultima = i === caminhoPastas.length - 1
-                return (
-                  <span key={pasta.id} className="dashboard-caminho-grupo">
-                    <span className="dashboard-caminho-separador">›</span>
-                    {ultima ? (
-                      <span className="dashboard-caminho-atual">{pasta.nome}</span>
-                    ) : (
-                      <button
-                        type="button"
-                        className="dashboard-caminho-item"
-                        onClick={() => setPastaAtiva(pasta.id)}
-                      >
-                        {pasta.nome}
-                      </button>
-                    )}
-                  </span>
-                )
-              })}
-              <div className="dashboard-caminho-acoes">
-                {pastaAtiva !== null && podeEditar && (
-                  <>
-                    <button
-                      type="button"
-                      className="dashboard-caminho-compartilhar dashboard-caminho-compartilhar-secundario"
-                      onClick={() => abrirModalNovaPasta(pastaAtiva)}
-                    >
-                      <FiFolderPlus />
-                      <span>Adicionar subpasta</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="dashboard-caminho-compartilhar dashboard-caminho-compartilhar-secundario"
-                      onClick={abrirSeletor}
-                    >
-                      <FiCopy />
-                      <span>Adicionar existentes</span>
-                    </button>
-                  </>
-                )}
 
-                {pastaAtiva !== null && !pastaCompartilhadaAtiva && (
-                  <button
-                    type="button"
-                    className="dashboard-caminho-compartilhar"
-                    onClick={() => {
-                      const pasta = pastas.find((p) => p.id === pastaAtiva)
-                      if (pasta) abrirCompartilhar(pasta)
-                    }}
-                  >
-                    <FiShare2 />
-                    <span>Compartilhar</span>
-                  </button>
-                )}
-              </div>
-            </nav>
+          
+
+          {recentesAtivos && (
+            <div className="produtividade-recentes">
+              <h3>Arquivos recentes</h3>
+              <Button variant="secondary" size="sm" icon={<FiTrash2 />} onClick={() => setLimpandoRecentes(true)} disabled={!recentes.length}>
+                Limpar histórico
+              </Button>
+            </div>
           )}
 
-          <FiltrosTipo
-            ativo={filtro}
-            onChange={setFiltro}
-            contagens={contagensPorTipo}
-          />
+          {pesquisaGlobal && <div className="produtividade-recentes"><h3>Resultados em todas as pastas</h3></div>}
 
-          {podeEditar && (
-            <UploadZone onUpload={handleUpload} onVerFormatos={() => setModalFormatos(true)} />
+          <ProgressoUploads envios={envios} onLimpar={() => setEnvios(atual => atual.filter(e => e.estado !== 'concluido' && e.estado !== 'erro'))} />
+
+          {podeEditar && !recentesAtivos && !pesquisaGlobal && (
+            <UploadZone
+              onUpload={handleUpload}
+              raiz={pastaAtiva === null}
+              onNovaPasta={!pastaCompartilhadaAtiva ? () => abrirModalNovaPasta(pastaAtiva) : undefined}
+            />
           )}
 
           {carregando ? (
@@ -988,16 +1463,28 @@ function mudarFileiras(novasFileiras: number) {
                     : 'Tente ajustar a busca ou o filtro'
               }
               acao={
-                arquivos.length === 0 ? (
-                  <Button
-                    variant="success"
-                    icon={<FiUploadCloud />}
-                    onClick={() =>
-                      document.querySelector<HTMLInputElement>('input[type=file]')?.click()
-                    }
-                  >
-                    Enviar arquivo
-                  </Button>
+                podeEditar && !recentesAtivos && !pesquisaGlobal && !busca.trim() && filtro === 'todos' ? (
+                  <div className="estado-vazio-acoes">
+                    <Button
+                      variant="success"
+                      icon={<FiUploadCloud />}
+                      onClick={() =>
+                        document.getElementById('dashboard-upload-input')?.click()
+                      }
+                    >
+                      Enviar arquivo
+                    </Button>
+
+                    {!pastaCompartilhadaAtiva && (
+                      <Button
+                        variant="secondary"
+                        icon={<FiFolderPlus />}
+                        onClick={() => abrirModalNovaPasta(pastaAtiva)}
+                      >
+                        {pastaAtiva === null ? 'Nova pasta' : 'Adicionar subpasta'}
+                      </Button>
+                    )}
+                  </div>
                 ) : undefined
               }
             />
@@ -1012,17 +1499,18 @@ function mudarFileiras(novasFileiras: number) {
                     <CardSubpasta
                       key={`pasta-${subpasta.id}`}
                       pasta={subpasta}
+                      selecao={modoSelecao && subpasta.usuario_id === usuario?.id ? { marcado: selecionados.includes(`pastas/${subpasta.id}`), ocupado: selecaoOcupada, alternar: () => alternarItem(`pastas/${subpasta.id}`) } : undefined}
+                      nomePastaPai={caminhoPastas.find(p => p.id === subpasta.pasta_pai_id)?.nome}
                       contagemArquivos={contarItensDaPasta(subpasta.id)}
                       onAbrir={p => setPastaAtiva(p.id)}
-                      onAdicionarExistentes={
-                        podeEditar
-                          ? p => {
-                              setPastaCompartilhadaAtiva(null)
-                              setPastaAtiva(p.id)
-                              setModalSeletor(true)
-                            }
-                          : undefined
-                      }
+                      onAdicionarExistentes={podeEditar ? abrirSeletorArquivos : undefined}
+                      onAdicionarSubpasta={subpasta.usuario_id === usuario?.id ? (pasta) => {
+                        setPastaCompartilhadaAtiva(null)
+                        setPastaAtiva(pasta.id)
+                        abrirModalNovaPasta(pasta.id)
+                      } : undefined}
+                      onCompartilhar={subpasta.usuario_id === usuario?.id ? abrirCompartilhar : undefined}
+                      onEnviarArquivos={podeEditar ? abrirEnvioPasta : undefined}
                       onEditar={podeEditar ? abrirRenomearPasta : undefined}
                       onExcluir={podeEditar ? abrirDeletarPasta : undefined}
                     />
@@ -1034,8 +1522,12 @@ function mudarFileiras(novasFileiras: number) {
                     <CardArquivo
                       key={a.id}
                       arquivo={a}
-                      pasta={pastas.find((p) => p.id === a.pasta_id) ?? null}
-                      {...propsComuns}
+                      etiquetas={etiquetas[a.id] ?? []}
+                      selecao={modoSelecao && a.usuario_id === usuario?.id ? { marcado: selecionados.includes(`arquivos/${a.id}`), ocupado: selecaoOcupada, alternar: () => alternarItem(`arquivos/${a.id}`) } : undefined}
+                      selecionado={arquivoSelecionadoId === a.id}
+                      onSelecionar={arquivo => setArquivoSelecionadoId(arquivo.id)}
+                      onFavoritar={handleFavoritar}
+                      onAbrir={handleAbrirArquivo}
                     />
                   ))}
                 </div>
@@ -1044,19 +1536,35 @@ function mudarFileiras(novasFileiras: number) {
                   {pastaAtiva !== null &&
                     subpastasDaAtiva.map((subpasta) => (
                       <LinhaSubpasta
-                        key={`pasta-${subpasta.id}`}
-                        pasta={subpasta}
-                        contagemArquivos={contarItensDaPasta(subpasta.id)}
-                        onAbrir={(p) => setPastaAtiva(p.id)}
-                      />
+                      key={`pasta-${subpasta.id}`}
+                      pasta={subpasta}
+                      selecao={modoSelecao && subpasta.usuario_id === usuario?.id ? { marcado: selecionados.includes(`pastas/${subpasta.id}`), ocupado: selecaoOcupada, alternar: () => alternarItem(`pastas/${subpasta.id}`) } : undefined}
+                      nomePastaPai={caminhoPastas.find(p => p.id === subpasta.pasta_pai_id)?.nome}
+                      contagemArquivos={contarItensDaPasta(subpasta.id)}
+                      onAbrir={p => setPastaAtiva(p.id)}
+                      onAdicionarExistentes={podeEditar ? abrirSeletorArquivos : undefined}
+                      onAdicionarSubpasta={subpasta.usuario_id === usuario?.id ? (pasta) => {
+                        setPastaCompartilhadaAtiva(null)
+                        setPastaAtiva(pasta.id)
+                        abrirModalNovaPasta(pasta.id)
+                      } : undefined}
+                      onCompartilhar={subpasta.usuario_id === usuario?.id ? abrirCompartilhar : undefined}
+                      onEnviarArquivos={podeEditar ? abrirEnvioPasta : undefined}
+                      onEditar={podeEditar ? abrirRenomearPasta : undefined}
+                      onExcluir={podeEditar ? abrirDeletarPasta : undefined}
+                    />
                     ))}
 
                   {paginacao.itensPaginados.map((a) => (
                     <LinhaArquivo
                       key={a.id}
                       arquivo={a}
-                      pasta={pastas.find((p) => p.id === a.pasta_id) ?? null}
-                      {...propsComuns}
+                      etiquetas={etiquetas[a.id] ?? []}
+                      selecao={modoSelecao && a.usuario_id === usuario?.id ? { marcado: selecionados.includes(`arquivos/${a.id}`), ocupado: selecaoOcupada, alternar: () => alternarItem(`arquivos/${a.id}`) } : undefined}
+                      selecionado={arquivoSelecionadoId === a.id}
+                      onSelecionar={arquivo => setArquivoSelecionadoId(arquivo.id)}
+                      onFavoritar={handleFavoritar}
+                      onAbrir={handleAbrirArquivo}
                     />
                   ))}
                 </div>
@@ -1075,6 +1583,57 @@ function mudarFileiras(novasFileiras: number) {
             </>
           )}
         </section>
+        {arquivoSelecionado && (
+          detalhesSobreFavoritos ? (
+            <Modal
+              open={true}
+              variant="sidebar"
+              title="Detalhes do arquivo"
+              onClose={() => {
+                setArquivoSelecionadoId(null)
+                setDetalhesSobreFavoritos(false)
+              }}
+            >
+              <DetalhesArquivo
+              etiquetas={arquivoSelecionado ? etiquetas[arquivoSelecionado.id] ?? [] : []}
+              onEtiquetas={arquivoSelecionado && Number(arquivoSelecionado.usuario_id) === Number(usuario?.id) ? valores => {
+                setEtiquetas(atual => ({ ...atual, [arquivoSelecionado.id]: valores }))
+              } : undefined}
+              {...propsComuns}
+              arquivo={arquivoSelecionado}
+              onAtualizar={() => { void carregarTudo(true); void recarregarPastaAtiva() }}
+              caminhoPastas={obterCaminhoPastas(
+                arquivoSelecionado.pasta_id,
+                pastasConhecidas,
+                raizCompartilhada
+              )}
+              compartilhado={!!pastaCompartilhadaAtiva}
+              onAbrirRaiz={abrirRaiz}
+              onAbrirPasta={navegarPeloCaminho}
+            />
+            </Modal>
+          ) : (
+          <PainelLateral titulo="Detalhes do arquivo" onFechar={() => setArquivoSelecionadoId(null)}>
+            <DetalhesArquivo
+              etiquetas={arquivoSelecionado ? etiquetas[arquivoSelecionado.id] ?? [] : []}
+              onEtiquetas={arquivoSelecionado && Number(arquivoSelecionado.usuario_id) === Number(usuario?.id) ? valores => {
+                setEtiquetas(atual => ({ ...atual, [arquivoSelecionado.id]: valores }))
+              } : undefined}
+              {...propsComuns}
+              arquivo={arquivoSelecionado}
+              onAtualizar={() => { void carregarTudo(true); void recarregarPastaAtiva() }}
+              caminhoPastas={obterCaminhoPastas(
+                arquivoSelecionado.pasta_id,
+                pastasConhecidas,
+                raizCompartilhada
+              )}
+              compartilhado={!!pastaCompartilhadaAtiva}
+              onAbrirRaiz={abrirRaiz}
+              onAbrirPasta={navegarPeloCaminho}
+            />
+          </PainelLateral>
+          )
+        )}
       </div>
 
       <Modal
@@ -1162,26 +1721,55 @@ footer={
       </Modal>
 
       <Modal
-        open={!!arquivoDeletando}
-        onClose={() => setArquivoDeletando(null)}
-        title="Excluir arquivo"
+        open={!!arquivoDeletando || acaoMultipla === 'excluir'}
+        onClose={() => { if (!selecaoOcupada) { setArquivoDeletando(null); setAcaoMultipla(null) } }}
+        title={acaoMultipla === 'excluir' ? 'Excluir itens' : 'Excluir arquivo'}
         icon={<FiTrash2 />}
         size="sm"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setArquivoDeletando(null)}>
+            <Button variant="secondary" disabled={selecaoOcupada} onClick={() => { setArquivoDeletando(null); setAcaoMultipla(null) }}>
               Cancelar
             </Button>
-            <Button variant="danger" onClick={confirmarDeletar}>
+            <Button variant="danger" loading={selecaoOcupada} onClick={acaoMultipla === 'excluir' ? confirmarAcaoMultipla : confirmarDeletar}>
+              <FiTrash2 />
               Excluir
             </Button>
           </>
         }
       >
-        <p>
+        {acaoMultipla === 'excluir' ? <div className="modal-form">
+  <p>Tem certeza que deseja enviar <strong>{selecionados.length} itens</strong> à lixeira?</p>
+  <div className="modal-itens-selecionados">
+  {selecionados.map(chave => {
+    const [tipo, id] = chave.split('/')
+    const pasta = tipo === 'pastas' ? pastasConhecidas.find(p => p.id === Number(id)) : undefined
+    const arquivo = tipo === 'arquivos' ? arquivosFiltrados.find(a => a.id === Number(id)) : undefined
+    const nome = pasta?.nome ?? arquivo?.nome_original
+    if (!nome) return null
+    return (
+      <div className="modal-item-selecionado" key={chave}>
+        {pasta ? (
+          <span className="modal-item-pasta"><FiFolder /></span>
+        ) : (
+          <IconeTipoArquivo nome={nome} />
+        )}
+        <div className="modal-item-identidade">
+          <strong>{nome}</strong>
+          <small>{pasta ? 'Pasta' : 'Arquivo'}</small>
+        </div>
+      </div>
+    )
+  })}
+</div>
+  <div className="gestao-informativo">
+    <FiAlertTriangle />
+    <span>Os itens e o conteúdo das pastas selecionadas poderão ser recuperados pela lixeira durante 30 dias.</span>
+  </div>
+</div> : <p>
           Tem certeza que deseja excluir <strong>{arquivoDeletando?.nome_original}</strong>?
-          Essa ação não pode ser desfeita.
-        </p>
+          O arquivo poderá ser restaurado pela lixeira.
+        </p>}
       </Modal>
 
 
@@ -1242,6 +1830,7 @@ footer={
               loading={deletandoPasta}
               loadingText="Excluindo..."
             >
+              <FiTrash2 />
               Excluir tudo
             </Button>
           </>
@@ -1259,7 +1848,7 @@ footer={
               }
               return (
                 <div className="pasta-deletar-detalhe pasta-deletar-perigo">
-                  <strong>Esta ação é irreversível.</strong>
+                  <strong>Os itens serão enviados à lixeira.</strong>
                   <ul>
                     {info.arquivos > 0 && (
                       <li>
@@ -1283,22 +1872,22 @@ footer={
 
 
       <Modal
-        open={!!arquivoMovendo}
-        onClose={() => setArquivoMovendo(null)}
-        title="Mover arquivo"
+        open={!!arquivoMovendo || acaoMultipla === 'mover'}
+        onClose={() => { if (!movendo && !selecaoOcupada) { setArquivoMovendo(null); setAcaoMultipla(null) } }}
+        title={acaoMultipla === 'mover' ? 'Mover itens' : 'Mover arquivo'}
         icon={<FiMove />}
         size="sm"
         footer={
           <>
             <Button
               variant="secondary"
-              onClick={() => setArquivoMovendo(null)}
-              disabled={movendo}
+              onClick={() => { setArquivoMovendo(null); setAcaoMultipla(null) }}
+              disabled={movendo || selecaoOcupada}
             >
               Cancelar
             </Button>
             
-            <Button onClick={confirmarMover} loading={movendo} loadingText="Movendo...">
+            <Button onClick={acaoMultipla === 'mover' ? confirmarAcaoMultipla : confirmarMover} loading={movendo || selecaoOcupada} loadingText="Movendo...">
               <FiMove />
               Mover
             </Button>
@@ -1307,20 +1896,43 @@ footer={
       >
         <div className="modal-form">
           <p className="modal-form-descricao">
-            Escolha o destino para <strong>{arquivoMovendo?.nome_original}</strong>:
+            Escolha o destino para <strong>{acaoMultipla === 'mover' ? `${selecionados.length} itens` : arquivoMovendo?.nome_original}</strong>:
           </p>
+{acaoMultipla === 'mover' && (<div className="modal-itens-selecionados">
+  {selecionados.map(chave => {
+    const [tipo, id] = chave.split('/')
+    const pasta = tipo === 'pastas' ? pastasConhecidas.find(p => p.id === Number(id)) : undefined
+    const arquivo = tipo === 'arquivos' ? arquivosFiltrados.find(a => a.id === Number(id)) : undefined
+    const nome = pasta?.nome ?? arquivo?.nome_original
+    if (!nome) return null
+    return (
+      <div className="modal-item-selecionado" key={chave}>
+        {pasta ? (
+          <span className="modal-item-pasta"><FiFolder /></span>
+        ) : (
+          <IconeTipoArquivo nome={nome} />
+        )}
+        <div className="modal-item-identidade">
+          <strong>{nome}</strong>
+          <small>{pasta ? 'Pasta' : 'Arquivo'}</small>
+        </div>
+      </div>
+    )
+  })}
+</div>)}
 
           <div className="modal-form-grupo">
             <label className="modal-form-label">Pasta destino</label>
             <select
               className="modal-form-select"
+              disabled={movendo || selecaoOcupada}
               value={pastaDestino ?? ''}
               onChange={(e) =>
                 setPastaDestino(e.target.value ? Number(e.target.value) : null)
               }
             >
               <option value="">Raiz (sem pasta)</option>
-              {pastas.map((p) => (
+              {pastas.filter(p => acaoMultipla !== 'mover' || !obterCaminhoPastas(p.id, pastas).some(ancestral => selecionados.includes(`pastas/${ancestral.id}`))).map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.nome}
                 </option>
@@ -1336,8 +1948,8 @@ footer={
         onClose={() => setPastaCompartilhando(null)}
         title="Compartilhar pasta"
         icon={<FiShare2 />}
-        size="sm"
-        footer={
+        size={abaCompartilhar === "link" ? "md" : "sm"}
+        footer={abaCompartilhar === "link" ? <Button variant="secondary" onClick={() => setPastaCompartilhando(null)}>Fechar</Button> : 
           <>
             <Button
               variant="secondary"
@@ -1358,7 +1970,28 @@ footer={
           </>
         }
       >
-        <div className="modal-form">
+        <div className="pasta-compartilhar-abas" role="group" aria-label="Forma de compartilhamento">
+  <button
+    type="button"
+    className={abaCompartilhar === 'email' ? 'ativo' : ''}
+    aria-pressed={abaCompartilhar === 'email'}
+    onClick={() => setAbaCompartilhar('email')}
+  >
+    Por e-mail
+  </button>
+  <button
+    type="button"
+    className={abaCompartilhar === 'link' ? 'ativo' : ''}
+    aria-pressed={abaCompartilhar === 'link'}
+    onClick={() => setAbaCompartilhar('link')}
+  >
+    Por link
+  </button>
+</div>
+        {abaCompartilhar === 'link' && pastaCompartilhando ? (
+          <LinksPasta key={pastaCompartilhando.id} pastaId={pastaCompartilhando.id} />
+        ) : (
+          <div className="modal-form">
           <p className="modal-form-descricao">
             Compartilhe <strong>{pastaCompartilhando?.nome}</strong> com outro usuário
           </p>
@@ -1385,7 +2018,7 @@ footer={
             </select>
           </div>
         </div>
-      </Modal>
+      )}</Modal>
 
 
 
@@ -1462,6 +2095,7 @@ footer={
               loading={executandoRemocao}
               loadingText="Removendo..."
             >
+              <FiTrash2 />
               Remover
             </Button>
           </>
@@ -1495,25 +2129,12 @@ footer={
 
 
       <ModalSeletorArquivos
-        aberto={modalSeletor}
-        onFechar={() => setModalSeletor(false)}
-        pastaDestinoId={pastaAtiva}
+        aberto={pastaSeletor !== null}
+        onFechar={() => setPastaSeletor(null)}
+        pastaDestinoId={pastaSeletor?.id ?? null}
         arquivosDisponiveis={todosArquivos}
         pastas={pastas}
-        onAdicionados={ids => {
-          arquivosAdicionados(ids)
-
-          setTodosArquivos(atual =>
-            atual.map(arquivo =>
-              ids.includes(arquivo.id)
-                ? { ...arquivo, pasta_id: pastaAtiva }
-                : arquivo
-            )
-          )
-
-          void carregarTudo(true)
-          void recarregarPastaAtiva()
-        }}
+        onAdicionados={arquivosAdicionados}
       />
 
       <ModalComentario
@@ -1527,6 +2148,65 @@ footer={
         onClose={() => setArquivoAberto(null)}
         onBaixar={handleBaixarArquivo}
       />
+          <Modal
+        open={movimentoArraste !== null}
+        title="Mover arquivo"
+        icon={<FiMove />}
+        size="sm"
+        onClose={() => {
+          if (!movendo) setMovimentoArraste(null)
+        }}
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              disabled={movendo}
+              onClick={() => setMovimentoArraste(null)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              icon={<FiMove />}
+              loading={movendo}
+              disabled={movendo}
+              onClick={() => void confirmarMovimentoArraste()}
+            >
+              Confirmar movimentação
+            </Button>
+          </>
+        }
+      >
+        {movimentoArraste && (
+          <p className="modal-form-descricao">
+            Deseja mover o arquivo <strong>{movimentoArraste.arquivo.nome_original}</strong> para a pasta <strong>{movimentoArraste.nomeDestino}</strong>?
+          </p>
+        )}
+      </Modal>
+
+          <Modal
+        open={limpandoRecentes}
+        title="Limpar histórico"
+        icon={<FiTrash2 />}
+        size="sm"
+        onClose={() => setLimpandoRecentes(false)}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setLimpandoRecentes(false)}>Cancelar</Button>
+            <Button variant="danger" onClick={async () => {
+              try {
+                await limparRecentes()
+                setRecentes([])
+                setLimpandoRecentes(false)
+                toast.sucesso('Histórico de arquivos recentes limpo.')
+              } catch {
+                toast.erro('Não foi possível limpar o histórico.')
+              }
+            }}>Limpar histórico</Button>
+          </>
+        }
+      >
+        <p className="modal-form-descricao">Deseja limpar o histórico de arquivos recentes? Seus arquivos não serão excluídos.</p>
+      </Modal>
     </AppLayout>
   )
 }

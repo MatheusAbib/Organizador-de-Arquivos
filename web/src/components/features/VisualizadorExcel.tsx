@@ -1,6 +1,6 @@
-﻿import { useEffect, useState } from 'react'
-import { FiDownload, FiFileText, FiX } from 'react-icons/fi'
-import { createPortal } from 'react-dom'
+import { useEffect, useState } from 'react'
+import { FiDownload, FiFileText } from 'react-icons/fi'
+import { Modal } from '@/components/ui/Modal'
 import * as XLSX from 'xlsx'
 import type { Arquivo } from '@/types/arquivo'
 import { obterUrlArquivo } from '@/utils/formatadores'
@@ -10,7 +10,7 @@ import './VisualizadorExcel.css'
 interface VisualizadorExcelProps {
   arquivo: Arquivo | null
   onClose: () => void
-  onBaixar: (arquivo: Arquivo) => void
+  onBaixar?: (arquivo: Arquivo) => void
 }
 
 interface PlanilhaRenderizada {
@@ -29,22 +29,6 @@ export function VisualizadorExcel({ arquivo, onClose, onBaixar }: VisualizadorEx
   useEffect(() => {
     if (!arquivo) return
 
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
-    }
-
-    document.addEventListener('keydown', handleKey)
-    document.body.style.overflow = 'hidden'
-
-    return () => {
-      document.removeEventListener('keydown', handleKey)
-      document.body.style.overflow = ''
-    }
-  }, [arquivo, onClose])
-
-  useEffect(() => {
-    if (!arquivo) return
-
     let cancelado = false
     setEstado('carregando')
     setMensagemErro('')
@@ -53,7 +37,7 @@ export function VisualizadorExcel({ arquivo, onClose, onBaixar }: VisualizadorEx
 
     async function carregar() {
       try {
-        const url = obterUrlArquivo(arquivo!.nome_arquivo)
+        const url = (arquivo!.url_visualizacao ?? obterUrlArquivo(arquivo!.nome_arquivo))
         const response = await fetch(url)
 
         if (cancelado) return
@@ -112,31 +96,11 @@ export function VisualizadorExcel({ arquivo, onClose, onBaixar }: VisualizadorEx
 
   if (!arquivo) return null
 
-  return createPortal(
-    <div className="visualizador-excel" onClick={onClose}>
-      <div className="visualizador-excel-caixa" onClick={(e) => e.stopPropagation()}>
-        <header className="visualizador-excel-topo">
-          <h2 className="visualizador-excel-titulo">{arquivo.nome_original}</h2>
-          <div className="visualizador-excel-acoes">
-            <button
-              type="button"
-              className="visualizador-excel-btn"
-              onClick={() => onBaixar(arquivo)}
-              title="Baixar"
-            >
-              <FiDownload />
-            </button>
-            <button
-              type="button"
-              className="visualizador-excel-btn visualizador-excel-btn-fechar"
-              onClick={onClose}
-              title="Fechar"
-            >
-              <FiX />
-            </button>
-          </div>
-        </header>
-
+  return (
+    <Modal open={!!arquivo} onClose={onClose} title={arquivo.nome_original} variant="viewer" viewerWidth={1200} viewerTall={true} actions={<>
+      
+      {onBaixar && <button type="button" className="modal-action" onClick={() => onBaixar(arquivo)} title="Baixar" aria-label="Baixar"><FiDownload /></button>}
+    </>}>
         {estado === 'ok' && planilhas.length > 1 && (
           <div className="visualizador-excel-abas" role="tablist">
             {planilhas.map((p, i) => (
@@ -169,7 +133,7 @@ export function VisualizadorExcel({ arquivo, onClose, onBaixar }: VisualizadorEx
               icone={<FiFileText />}
               titulo="Não foi possível abrir a planilha"
               descricao={mensagemErro}
-              onBaixar={() => onBaixar(arquivo)}
+              onBaixar={onBaixar ? () => onBaixar(arquivo) : undefined}
             />
           )}
 
@@ -178,7 +142,7 @@ export function VisualizadorExcel({ arquivo, onClose, onBaixar }: VisualizadorEx
               icone={<FiFileText />}
               titulo="Planilha vazia"
               descricao="Nenhuma aba encontrada neste arquivo"
-              onBaixar={() => onBaixar(arquivo)}
+              onBaixar={onBaixar ? () => onBaixar(arquivo) : undefined}
             />
           )}
 
@@ -189,8 +153,6 @@ export function VisualizadorExcel({ arquivo, onClose, onBaixar }: VisualizadorEx
             />
           )}
         </div>
-      </div>
-    </div>,
-    document.body
+    </Modal>
   )
 }

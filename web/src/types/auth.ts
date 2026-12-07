@@ -1,4 +1,4 @@
-﻿export interface Usuario {
+export interface Usuario {
   id: number
   nome: string
   email: string
@@ -16,6 +16,8 @@ export interface AuthContextValue {
   autenticado: boolean
   ehAdmin: boolean
   login: (email: string, senha: string) => Promise<void>
+  cadastrar: (nome: string, email: string, senha: string) => Promise<void>
+  loginGoogle: (credential: string) => Promise<boolean>
   logout: () => void
   atualizarUsuario: (usuario: Usuario) => void
 }

@@ -1,0 +1,41 @@
+.botao-favorito {
+  border: 1px solid var(--border-base);
+  background: var(--bg-surface);
+  color: var(--text-soft);
+  transition: all var(--transition-base);
+}
+
+.botao-favorito svg {
+  flex-shrink: 0;
+  color: inherit;
+  font-size: 1rem;
+}
+
+.botao-favorito:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.botao-favorito.ativo,
+.navbar-favoritos-btn.botao-favorito {
+  border-color: #f3d19b;
+  background: #fef6e7;
+  color: #e49a12;
+}
+
+.botao-favorito.ativo:hover:not(:disabled),
+.navbar-favoritos-btn.botao-favorito:hover {
+  border-color: #e49a12;
+  background: #fef6e7;
+}
+
+.dark .botao-favorito.ativo,
+.dark .navbar-favoritos-btn.botao-favorito {
+  background: #1e242c;
+  border-color: var(--border-base);
+  color: #e49a12;
+}
+
+.dark .botao-favorito.ativo:hover:not(:disabled),
+.dark .navbar-favoritos-btn.botao-favorito:hover {
+  border-color: #e49a12;
+}

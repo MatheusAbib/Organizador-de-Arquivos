@@ -1,0 +1,294 @@
+.link-publico { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; padding: 2rem 1rem; background: var(--bg-body); }
+.link-publico-marca { display: flex; align-items: center; gap: .65rem; font-family: Georgia, serif; font-weight: 700; font-size: 1.15rem; }
+.link-publico-marca svg, .link-publico-meta svg, .link-publico-responsavel svg { color: var(--accent-base); flex-shrink: 0; }
+.link-publico-card { width: min(100%, 500px); box-sizing: border-box; display: flex; flex-direction: column; gap: 1.2rem; padding: clamp(1.25rem, 4vw, 2.25rem); border: 1px solid color-mix(in srgb, var(--accent-base) 23%, transparent); border-radius: 24px; background: var(--bg-card, var(--bg-body)); }
+.link-publico-icone { align-self: center; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 18px; background: color-mix(in srgb, var(--accent-base) 13%, transparent); color: var(--accent-base); font-size: 1.8rem; }
+.link-publico-card h1 { text-align: center; font-size: 1.65rem; margin: 0; }
+.link-publico-card > p { text-align: center; }
+.link-publico-responsavel { display: flex; justify-content: center; align-items: center; gap: .5rem; font-size: .9rem; overflow-wrap: anywhere; }
+.link-publico-arquivo { display: flex; align-items: center; gap: 1rem; padding: 1rem; border: 1px solid color-mix(in srgb, var(--accent-base) 20%, transparent); border-radius: 14px; background: var(--bg-body); }
+.link-publico-arquivo > svg { flex-shrink: 0; color: var(--accent-base); font-size: 1.8rem; }
+.link-publico-arquivo > div { min-width: 0; display: flex; flex-direction: column; gap: .4rem; overflow-wrap: anywhere; }
+.link-publico-arquivo small, .link-publico-meta { color: var(--text-muted); font-size: .8rem; }
+.link-publico-meta { display: flex; flex-direction: column; gap: .65rem; }
+.link-publico-meta span, .link-publico-card label span { display: flex; align-items: center; gap: .5rem; }
+.link-publico-card form, .link-publico-card label { display: flex; flex-direction: column; gap: .8rem; }
+.link-publico-card input { width: 100%; box-sizing: border-box; padding: .8rem; border: 1px solid color-mix(in srgb, var(--accent-base) 25%, transparent); border-radius: 12px; background: var(--bg-body); color: inherit; font: inherit; }
+.link-publico-card form > button { width: 100%; }
+.link-publico-erro { display: flex; align-items: center; gap: .6rem; padding: .85rem; border-radius: 12px; color: #c44536; background: color-mix(in srgb, #c44536 9%, transparent); }
+.link-publico-erro svg { flex-shrink: 0; }
+
+.link-publico-card {
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--bg-surface) 80%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.dark .link-publico-card {
+  border-color: var(--border-base);
+  box-shadow: none;
+}
+
+.link-publico-card {
+  position: relative;
+  z-index: 1;
+  background: color-mix(in srgb, var(--bg-surface) 55%, transparent);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid color-mix(in srgb, var(--accent-base) 35%, var(--border-base));
+  border-radius: 24px;
+  box-shadow: none;
+}
+
+.dark .link-publico-card {
+  background: color-mix(in srgb, var(--bg-surface) 55%, transparent);
+  border-color: color-mix(in srgb, var(--accent-base) 30%, var(--border-base));
+  box-shadow: none;
+}
+
+.link-publico-marca {
+  position: relative;
+  z-index: 1;
+}
+
+.link-publico-senha {
+  position: relative;
+  min-width: 0;
+}
+
+.link-publico-senha .input-group {
+  width: 100%;
+  gap: .35rem;
+}
+
+.link-publico-senha .input-label {
+  font-size: .8rem;
+  font-weight: 600;
+}
+
+.link-publico-senha input {
+  min-height: 46px;
+  padding-left: 2.6rem;
+  padding-right: 3rem;
+  border-radius: 11px;
+  background: var(--bg-surface);
+  font-size: .85rem;
+}
+
+.link-publico-senha input:focus {
+  border-color: var(--accent-base);
+  outline: 1px solid var(--accent-base);
+  box-shadow: none;
+}
+
+.link-publico-senha .input-icon {
+  color: var(--accent-hover);
+}
+
+.link-publico-senha-toggle {
+  position: absolute;
+  right: .55rem;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.link-publico-senha-toggle:hover {
+  background: var(--bg-hover);
+  color: var(--accent-hover);
+}
+
+.pasta-publica-card {
+  width: min(100%, 860px);
+}
+
+.pasta-publica-meta,
+.pasta-publica-caminho,
+.pasta-publica-acoes,
+.pasta-link-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+  align-items: center;
+}
+
+.pasta-publica-caminho {
+  padding: .75rem 0;
+  border-bottom: 1px solid var(--border-base);
+}
+
+.pasta-publica-caminho span {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-width: 0;
+}
+
+.pasta-publica-caminho button {
+  border: 0;
+  background: transparent;
+  color: var(--accent-base);
+  font: inherit;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.pasta-publica-caminho button:disabled {
+  color: inherit;
+  cursor: default;
+}
+
+.pasta-publica-lista {
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+}
+
+.pasta-publica-pasta {
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pasta-publica-pasta:hover {
+  background: var(--bg-hover);
+}
+
+.pasta-publica-pasta > div,
+.pasta-publica-nome {
+  flex: 1;
+  min-width: 0;
+}
+
+.pasta-publica-item {
+  flex-wrap: wrap;
+}
+
+.pasta-publica-item > .pasta-publica-acoes {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.pasta-publica-vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .8rem;
+  padding: 2rem 1rem;
+  color: var(--text-muted);
+}
+
+.pasta-publica-vazio svg {
+  font-size: 2rem;
+}
+
+.pasta-publica-previa {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.pasta-publica-previa img {
+  max-width: 100%;
+  max-height: 65dvh;
+  object-fit: contain;
+}
+
+.pasta-publica-previa iframe {
+  width: 100%;
+  height: 60dvh;
+  border: 1px solid var(--border-base);
+  border-radius: 10px;
+  background: white;
+}
+
+.pasta-compartilhar-abas {
+  display: flex;
+  gap: .5rem;
+  margin-bottom: 1rem;
+}
+
+.pasta-compartilhar-abas > button {
+  flex: 1;
+  min-width: 0;
+}
+
+.pasta-link-item {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 600px) {
+  .pasta-publica-item > .pasta-publica-acoes {
+    width: 100%;
+  }
+
+  .pasta-publica-acoes > button,
+  .pasta-link-acoes > button {
+    flex: 1;
+  }
+
+  .pasta-link-acoes {
+    width: 100%;
+  }
+
+  .pasta-publica-card {
+    padding: 1rem;
+  }
+}
+.pasta-publica-item > .pasta-publica-icone-tipo {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  border-radius: var(--radius-md);
+  font-size: 1.5rem;
+}
+
+.pasta-compartilhar-abas {
+  padding: .3rem;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-lg);
+  background: var(--bg-body);
+}
+
+.pasta-compartilhar-abas > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: .75rem .5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+
+.pasta-compartilhar-abas > button:hover:not(.ativo) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.pasta-compartilhar-abas > button.ativo {
+  background: var(--accent-base);
+  color: #fff;
+}

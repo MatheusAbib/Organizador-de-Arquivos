@@ -1,4 +1,4 @@
-﻿import { api } from './api'
+import { api } from './api'
 import type { Arquivo, Pasta } from '@/types/arquivo'
 
 export async function listarArquivos(usuarioId: number): Promise<Arquivo[]> {
@@ -40,7 +40,8 @@ export async function deletarPasta(id: number): Promise<void> {
 export async function uploadArquivo(
   arquivo: File,
   usuarioId: number,
-  pastaId: number | null
+  pastaId: number | null,
+  onProgresso?: (percentual: number) => void
 ): Promise<void> {
   const formData = new FormData()
   formData.append('arquivo', arquivo)
@@ -48,7 +49,12 @@ export async function uploadArquivo(
   formData.append('pasta_id', pastaId ? String(pastaId) : '')
 
   await api.post('/upload', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' }
+    headers: { 'Content-Type': 'multipart/form-data' },
+    onUploadProgress: evento => {
+      if (evento.total) {
+        onProgresso?.(Math.min(100, Math.round(evento.loaded * 100 / evento.total)))
+      }
+    }
   })
 }
 

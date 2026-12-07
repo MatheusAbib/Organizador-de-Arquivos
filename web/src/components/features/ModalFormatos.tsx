@@ -1,5 +1,6 @@
-﻿import { FiFile } from 'react-icons/fi'
+import { FiFile } from 'react-icons/fi'
 import { Modal } from '@/components/ui/Modal'
+import { catalogoFormatos, totalFormatos } from '@/utils/tiposArquivo'
 import './ModalFormatos.css'
 
 interface ModalFormatosProps {
@@ -7,59 +8,57 @@ interface ModalFormatosProps {
   onFechar: () => void
 }
 
-const categorias = [
-  {
-    nome: 'Documentos',
-    cor: '#4299e1',
-    formatos: [
-      'PDF',
-      'DOC / DOCX',
-      'XLS / XLSX',
-      'PPT / PPTX',
-      'TXT',
-      'RTF',
-      'ODT / ODS / ODP',
-      'MD'
-    ]
-  },
-  {
-    nome: 'Imagens',
-    cor: '#48bb78',
-    formatos: ['JPG / JPEG', 'PNG', 'GIF', 'BMP', 'SVG', 'WEBP', 'ICO']
-  },
-  {
-    nome: 'Compactados',
-    cor: '#ed8936',
-    formatos: ['ZIP', 'RAR', '7Z', 'TAR', 'GZ']
-  },
-  {
-    nome: 'Mídia',
-    cor: '#9f7aea',
-    formatos: ['MP3', 'WAV', 'MP4', 'AVI', 'MOV', 'WMV', 'MKV', 'WEBM']
-  },
-  {
-    nome: 'Código / Texto',
-    cor: '#f56565',
-    formatos: ['CSV', 'JSON', 'XML', 'HTML', 'CSS', 'JS', 'PHP', 'PY', 'JAVA', 'C / C++']
-  },
-  {
-    nome: 'Design / CAD',
-    cor: '#e53e3e',
-    formatos: ['PSD', 'AI', 'EPS', 'DWG', 'DXF', 'CDR']
-  }
-]
+const categorias = catalogoFormatos.map(formato => ({
+  nome: formato.label,
+  cor: formato.cor,
+  formatos: formato.extensoes.map(ext => ext.toUpperCase())
+}))
 
 export function ModalFormatos({ aberto, onFechar }: ModalFormatosProps) {
   return (
     <Modal
       open={aberto}
       onClose={onFechar}
-      title="Formatos suportados"
+      title="Informações e atalhos"
       icon={<FiFile />}
       size="lg"
     >
+      <section className="informacoes-atalhos">
+        <h3>Atalhos de teclado</h3>
+
+        <div className="informacoes-atalhos-grid">
+          {[
+            { teclas: ['Ctrl', 'K'], descricao: 'Pesquisar arquivos' },
+            { teclas: ['Ctrl', 'A'], descricao: 'Selecionar todos' },
+            { teclas: ['Ctrl', 'U'], descricao: 'Enviar arquivos' },
+            { teclas: ['Delete'], descricao: 'Excluir arquivos selecionados' },
+            { teclas: ['F2'], descricao: 'Renomear arquivo selecionado' },
+            { teclas: ['Esc'], descricao: 'Cancelar seleção' }
+          ].map(atalho => (
+            <div className="informacoes-atalho" key={atalho.teclas.join('+')}>
+              <span>{atalho.descricao}</span>
+
+              <div className="informacoes-atalho-teclas">
+                {atalho.teclas.map((tecla, indice) => (
+                  <span key={tecla}>
+                    {indice > 0 && <small>+</small>}
+                    <kbd>{tecla}</kbd>
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <p className="informacoes-atalhos-observacao">
+          Os atalhos ficam desativados durante a digitação em campos de texto e enquanto houver um modal aberto.
+        </p>
+      </section>
+
+      <h3 className="informacoes-formatos-titulo">Formatos suportados</h3>
+
       <div className="formatos-intro">
-        <span className="formatos-badge formatos-badge-azul">50+ formatos</span>
+        <span className="formatos-badge formatos-badge-azul">{totalFormatos} formatos</span>
         <span className="formatos-badge formatos-badge-verde">Máx 1GB por arquivo</span>
         <span className="formatos-badge formatos-badge-roxo">Upload ilimitado</span>
       </div>

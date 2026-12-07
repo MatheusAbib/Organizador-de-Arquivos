@@ -1,4 +1,6 @@
-﻿:root {
+:root {
+  --layout-margem-lateral: clamp(1rem, 4vw, 4rem);
+  --layout-largura-maxima: 1580px;
   --bg-body: #fcf9f4;
   --bg-surface: #ffffff;
   --bg-sidebar: #ffffff;
@@ -129,4 +131,11 @@ img, svg {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-soft);
+}
+
+
+@media (max-width: 600px) {
+  :root {
+    --layout-margem-lateral: 0.75rem;
+  }
 }

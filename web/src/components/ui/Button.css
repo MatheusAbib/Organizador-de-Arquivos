@@ -51,6 +51,7 @@
 .btn-primary {
   background: #48bb78;
   color: #ffffff;
+  flex: 1;
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -69,6 +70,7 @@
   background: var(--bg-surface);
   color: var(--text-soft);
   border: 1px solid var(--border-base);
+  flex: 1;
 }
 
 .btn-secondary:hover:not(:disabled) {
@@ -87,6 +89,7 @@
 .btn-danger {
   background: #c44536;
   color: #ffffff;
+  flex: 1;
 }
 
 .btn-danger:hover:not(:disabled) {
@@ -105,7 +108,15 @@
 .btn-icon {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
   font-size: 1em;
+}
+
+.btn-icon svg {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
 }
 
 .btn-spinner {

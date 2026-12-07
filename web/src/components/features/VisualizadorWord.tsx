@@ -1,6 +1,6 @@
-﻿import { useEffect, useState } from 'react'
-import { FiDownload, FiFileText, FiPrinter, FiX } from 'react-icons/fi'
-import { createPortal } from 'react-dom'
+import { useEffect, useState } from 'react'
+import { FiDownload, FiFileText, FiPrinter } from 'react-icons/fi'
+import { Modal } from '@/components/ui/Modal'
 import mammoth from 'mammoth'
 import type { Arquivo } from '@/types/arquivo'
 import { obterUrlArquivo } from '@/utils/formatadores'
@@ -10,7 +10,7 @@ import './VisualizadorWord.css'
 interface VisualizadorWordProps {
   arquivo: Arquivo | null
   onClose: () => void
-  onBaixar: (arquivo: Arquivo) => void
+  onBaixar?: (arquivo: Arquivo) => void
 }
 
 type Estado = 'carregando' | 'ok' | 'erro'
@@ -23,22 +23,6 @@ export function VisualizadorWord({ arquivo, onClose, onBaixar }: VisualizadorWor
   useEffect(() => {
     if (!arquivo) return
 
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
-    }
-
-    document.addEventListener('keydown', handleKey)
-    document.body.style.overflow = 'hidden'
-
-    return () => {
-      document.removeEventListener('keydown', handleKey)
-      document.body.style.overflow = ''
-    }
-  }, [arquivo, onClose])
-
-  useEffect(() => {
-    if (!arquivo) return
-
     let cancelado = false
     setEstado('carregando')
     setMensagemErro('')
@@ -46,7 +30,7 @@ export function VisualizadorWord({ arquivo, onClose, onBaixar }: VisualizadorWor
 
     async function carregar() {
       try {
-        const url = obterUrlArquivo(arquivo!.nome_arquivo)
+        const url = (arquivo!.url_visualizacao ?? obterUrlArquivo(arquivo!.nome_arquivo))
         const response = await fetch(url)
 
         if (cancelado) return
@@ -130,41 +114,20 @@ export function VisualizadorWord({ arquivo, onClose, onBaixar }: VisualizadorWor
 
   if (!arquivo) return null
 
-  return createPortal(
-    <div className="visualizador-word" onClick={onClose}>
-      <div className="visualizador-word-caixa" onClick={(e) => e.stopPropagation()}>
-        <header className="visualizador-word-topo">
-          <h2 className="visualizador-word-titulo">{arquivo.nome_original}</h2>
-          <div className="visualizador-word-acoes">
-            {estado === 'ok' && (
+  return (
+    <Modal open={!!arquivo} onClose={onClose} title={arquivo.nome_original} variant="viewer" viewerWidth={900} viewerTall={false} actions={<>
+      {estado === 'ok' && (
               <button
                 type="button"
-                className="visualizador-word-btn"
+                className="modal-action"
                 onClick={imprimir}
                 title="Imprimir"
               >
                 <FiPrinter />
               </button>
             )}
-            <button
-              type="button"
-              className="visualizador-word-btn"
-              onClick={() => onBaixar(arquivo)}
-              title="Baixar"
-            >
-              <FiDownload />
-            </button>
-            <button
-              type="button"
-              className="visualizador-word-btn visualizador-word-btn-fechar"
-              onClick={onClose}
-              title="Fechar"
-            >
-              <FiX />
-            </button>
-          </div>
-        </header>
-
+      {onBaixar && <button type="button" className="modal-action" onClick={() => onBaixar(arquivo)} title="Baixar" aria-label="Baixar"><FiDownload /></button>}
+    </>}>
         <div className="visualizador-word-conteudo">
           {estado === 'carregando' && (
             <div className="visualizador-word-loading">
@@ -178,7 +141,7 @@ export function VisualizadorWord({ arquivo, onClose, onBaixar }: VisualizadorWor
               icone={<FiFileText />}
               titulo="Não foi possível abrir o documento"
               descricao={mensagemErro}
-              onBaixar={() => onBaixar(arquivo)}
+              onBaixar={onBaixar ? () => onBaixar(arquivo) : undefined}
             />
           )}
 
@@ -189,8 +152,6 @@ export function VisualizadorWord({ arquivo, onClose, onBaixar }: VisualizadorWor
             />
           )}
         </div>
-      </div>
-    </div>,
-    document.body
+    </Modal>
   )
 }

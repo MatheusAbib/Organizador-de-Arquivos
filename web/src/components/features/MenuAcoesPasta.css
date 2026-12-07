@@ -1,0 +1,113 @@
+.menu-acoes-pasta {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.menu-acoes-pasta:has(.menu-acoes-pasta-opcoes) {
+  z-index: 60;
+}
+
+.menu-acoes-pasta-botao {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-soft);
+  transition: background var(--transition-base), color var(--transition-base);
+}
+
+.menu-acoes-pasta-botao:hover,
+.menu-acoes-pasta-botao[aria-expanded="true"] {
+  background: var(--bg-hover);
+  color: var(--accent-base);
+}
+
+.menu-acoes-pasta-compacto .menu-acoes-pasta-botao {
+  width: 22px;
+  height: 22px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.menu-acoes-pasta-opcoes {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  min-width: 180px;
+  max-width: calc(100vw - 2rem);
+  padding: .3rem;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  animation: menu-acoes-pasta-entrada .15s ease;
+}
+
+.menu-acoes-pasta-opcao {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  width: 100%;
+  padding: .65rem .7rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-soft);
+  font-size: .78rem;
+  text-align: left;
+}
+
+.menu-acoes-pasta-opcao:hover {
+  background: var(--bg-hover);
+}
+
+.menu-acoes-pasta-opcao svg {
+  flex-shrink: 0;
+  color: var(--accent-base);
+}
+
+.menu-acoes-pasta-perigo,
+.menu-acoes-pasta-perigo svg {
+  color: #c44536;
+}
+
+.menu-acoes-pasta-perigo:hover {
+  background: rgba(196, 69, 54, .08);
+}
+
+@keyframes menu-acoes-pasta-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.menu-acoes-pasta-opcoes.menu-acoes-pasta-flutuante {
+  position: fixed;
+  inset: auto;
+  z-index: 1800;
+  visibility: hidden;
+  box-sizing: border-box;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  animation: menu-acoes-pasta-entrada 160ms ease both;
+}
+
+.menu-acoes-pasta-flutuante .menu-acoes-pasta-opcao {
+  width: 100%;
+  text-align: left;
+  flex-shrink: 0;
+}

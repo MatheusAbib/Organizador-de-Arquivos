@@ -1,5 +1,6 @@
-﻿
-import { useEffect, useMemo, useState } from 'react'
+import { LoginGoogle, ModalRecuperarSenha } from './AuthComplementar'
+
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
   FiCheck,
@@ -22,7 +23,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useAuth } from '@/hooks/useAuth'
 import { useOverlayCarregando } from '@/hooks/useOverlayCarregando'
-import { api } from '@/services/api'
+import { useToast } from '@/hooks/useToast'
 import {
   validarCampos,
   validarEmail,
@@ -30,19 +31,11 @@ import {
   validarSenha
 } from '@/utils/validacao'
 import './LoginPage.css'
+import './LoginAnimacao.css'
+
 
 type Aba = 'login' | 'cadastro'
 
-interface RespostaCadastro {
-  message: string
-  token: string
-  usuario: {
-    id: number
-    nome: string
-    email: string
-    tipo: 'user' | 'admin'
-  }
-}
 
 const beneficios = [
   {
@@ -63,7 +56,45 @@ const beneficios = [
 ]
 
 export function LoginPage() {
-  const { login } = useAuth()
+  const [centralizado, setCentralizado] = useState(false)
+  const [recolhendo, setRecolhendo] = useState(false)
+  const retornoRef = useRef<number | null>(null)
+  const paginaRef = useRef<HTMLDivElement>(null)
+  const areaRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const pagina = paginaRef.current
+    const area = areaRef.current
+
+    if (!pagina || !area) return
+
+    const atualizar = () => {
+      const distancia =
+        pagina.clientWidth / 2 -
+        area.offsetLeft -
+        area.offsetWidth / 2
+
+      pagina.style.setProperty(
+        '--login-deslocamento',
+        `${distancia}px`
+      )
+    }
+
+    atualizar()
+
+    const observer = new ResizeObserver(atualizar)
+
+    observer.observe(pagina)
+    observer.observe(area)
+
+    return () => observer.disconnect()
+  }, [])
+
+
+
+  const [recuperarSenha, setRecuperarSenha] = useState(false)
+  const { login, cadastrar } = useAuth()
+  const toast = useToast()
   const navigate = useNavigate()
   const overlay = useOverlayCarregando()
 
@@ -74,7 +105,6 @@ export function LoginPage() {
   const [cadastroEmail, setCadastroEmail] = useState('')
   const [cadastroSenha, setCadastroSenha] = useState('')
   const [erro, setErro] = useState('')
-  const [sucesso, setSucesso] = useState('')
   const [carregandoLogin, setCarregandoLogin] = useState(false)
   const [carregandoCadastro, setCarregandoCadastro] = useState(false)
   const [mostrarErrosLogin, setMostrarErrosLogin] = useState(false)
@@ -84,23 +114,72 @@ export function LoginPage() {
 
   const carregando = carregandoLogin || carregandoCadastro
 
+  function iniciarCentralizacao() {
+    if (retornoRef.current !== null) {
+      window.clearTimeout(retornoRef.current)
+      retornoRef.current = null
+    }
+
+    setRecolhendo(false)
+    setCentralizado(true)
+  }
+
   useEffect(() => {
-    if (!erro && !sucesso) return
+    if (!centralizado || recolhendo || recuperarSenha || carregando) return
+
+    function clicarFora(event: PointerEvent) {
+      if (!window.matchMedia('(min-width: 901px)').matches) return
+
+      const alvo = event.target
+
+      if (!(alvo instanceof Node)) return
+      if (areaRef.current?.contains(alvo)) return
+
+      setRecolhendo(true)
+
+      const duracao = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      ).matches ? 0 : 650
+
+      retornoRef.current = window.setTimeout(() => {
+        setCentralizado(false)
+        setRecolhendo(false)
+        retornoRef.current = null
+      }, duracao)
+    }
+
+    document.addEventListener('pointerdown', clicarFora)
+
+    return () => {
+      document.removeEventListener('pointerdown', clicarFora)
+    }
+  }, [centralizado, recolhendo, recuperarSenha, carregando])
+
+  useEffect(() => {
+    return () => {
+      if (retornoRef.current !== null) {
+        window.clearTimeout(retornoRef.current)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!erro) return
 
     const id = window.setTimeout(() => {
       setErro('')
-      setSucesso('')
+
     }, 5000)
 
     return () => window.clearTimeout(id)
-  }, [erro, sucesso])
+  }, [erro])
 
   function trocarAba(nova: Aba) {
     if (carregando) return
 
     setAba(nova)
     setErro('')
-    setSucesso('')
+
     setMostrarErrosLogin(false)
     setMostrarErrosCadastro(false)
   }
@@ -130,7 +209,7 @@ export function LoginPage() {
     if (carregando) return
 
     setErro('')
-    setSucesso('')
+
     setMostrarErrosLogin(true)
 
     if (!validacaoLogin.valido) return
@@ -159,7 +238,7 @@ export function LoginPage() {
     if (carregando) return
 
     setErro('')
-    setSucesso('')
+
     setMostrarErrosCadastro(true)
 
     if (!validacaoCadastro.valido) return
@@ -168,13 +247,11 @@ export function LoginPage() {
     overlay.mostrar('Criando conta...')
 
     try {
-      const { data } = await api.post<RespostaCadastro>('/cadastro', {
-        nome: cadastroNome.trim(),
-        email: cadastroEmail.trim(),
-        senha: cadastroSenha
-      })
-
-      const senhaCriada = cadastroSenha
+      await cadastrar(
+        cadastroNome.trim(),
+        cadastroEmail.trim(),
+        cadastroSenha
+      )
 
       setCadastroNome('')
       setCadastroEmail('')
@@ -182,12 +259,8 @@ export function LoginPage() {
       setMostrarErrosCadastro(false)
       setMostrarSenhaCadastro(false)
 
-      setLoginEmail(data.usuario.email)
-      setLoginSenha(senhaCriada)
-      setMostrarSenhaLogin(false)
-      setAba('login')
-
-      setSucesso('Conta criada com sucesso! Você já pode entrar.')
+      toast.sucesso('Cadastro realizado com sucesso. Você já está conectado!')
+      navigate('/dashboard', { replace: true })
     } catch (err) {
       const mensagem =
         (err as { response?: { data?: { error?: string } } })
@@ -201,10 +274,26 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout>
-      <div className="login-pagina">
+    <AuthLayout mostrarNavbar={false}>
+      <div
+        ref={paginaRef}
+        className={`login-pagina ${centralizado ? 'login-centralizado' : ''} ${recolhendo ? 'login-recolhendo' : ''}`}
+      >
+        <div className="login-cenario" aria-hidden="true">
+          <div className="login-cenario-superficie" />
+          <div className="login-cenario-secundaria" />
+          <div className="login-cenario-expansao" />
+            <div className="login-cenario-extra login-cenario-extra-1" />
+            <div className="login-cenario-extra login-cenario-extra-2" />
+            <div className="login-cenario-extra login-cenario-extra-3" />
+            <div className="login-cenario-extra login-cenario-extra-4" />
+            <div className="login-cenario-extra login-cenario-extra-5" />
+            <div className="login-cenario-extra login-cenario-extra-6" />
+        </div>
         <section
           className="login-apresentacao"
+          aria-hidden={centralizado}
+          inert={centralizado}
           aria-labelledby="login-apresentacao-titulo"
         >
           <div className="login-apresentacao-conteudo">
@@ -253,7 +342,13 @@ export function LoginPage() {
           </div>
         </section>
 
-        <section className="login-area" aria-label="Acesso à plataforma">
+        <section
+          ref={areaRef}
+          className="login-area"
+          aria-label="Acesso à plataforma"
+          onFocusCapture={iniciarCentralizacao}
+          onClickCapture={iniciarCentralizacao}
+        >
           <div className="login-card">
             <header className="login-header">
               <div className="login-header-icon">
@@ -309,16 +404,6 @@ export function LoginPage() {
               </div>
             )}
 
-            {sucesso && (
-              <div
-                className="login-message login-message-success"
-                role="status"
-              >
-                <FiCheck />
-                <span>{sucesso}</span>
-              </div>
-            )}
-
             {aba === 'login' && (
               <form
                 className="login-form"
@@ -369,6 +454,14 @@ export function LoginPage() {
                   </button>
                 </div>
 
+<button
+  type="button"
+  className="auth-esqueci-senha"
+  onClick={() => setRecuperarSenha(true)}
+  disabled={carregando}
+>
+  Esqueci minha senha
+</button>
 <Button
   type="submit"
   variant="primary"
@@ -465,17 +558,21 @@ export function LoginPage() {
               </form>
             )}
 
-            <footer className="login-footer">
-              <FiLock />
-              <span>
-                {aba === 'login'
-                  ? 'Acesso protegido por autenticação.'
-                  : 'Sua senha será armazenada de forma protegida.'}
-              </span>
-            </footer>
+            <LoginGoogle disabled={carregando} />
+
+            {recuperarSenha && (
+              <ModalRecuperarSenha
+                open={recuperarSenha}
+                onClose={() => setRecuperarSenha(false)}
+                emailInicial={loginEmail}
+              />
+            )}
           </div>
         </section>
       </div>
     </AuthLayout>
   )
 }
+
+import '../../components/layout/FundoDecorativo.css'
+

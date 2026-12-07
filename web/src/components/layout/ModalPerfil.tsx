@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { FiEdit2, FiLock, FiMail, FiUser } from 'react-icons/fi'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
@@ -13,6 +13,7 @@ import {
   validarObrigatorio,
   validarSenhaOpcional
 } from '@/utils/validacao'
+import { PerfilContasVinculadas } from './PerfilContasVinculadas'
 import './ModalPerfil.css'
 
 interface ModalPerfilProps {
@@ -140,14 +141,10 @@ modoEdicao ? (
           </div>
           <h3 className="perfil-nome">{usuario.nome}</h3>
           <p className="perfil-email">{usuario.email}</p>
-
-          <div className="perfil-badges">
-            <span className="perfil-badge perfil-badge-tipo">
-              {usuario.tipo === 'admin' ? 'Administrador' : 'Usuário'}
-            </span>
-          </div>
         </div>
       )}
+
+      {aberto && !modoEdicao && <PerfilContasVinculadas />}
 
       {modoEdicao && (
         <div className="modal-form">

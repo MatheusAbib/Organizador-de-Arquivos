@@ -32,14 +32,6 @@
   word-break: break-all;
 }
 
-.perfil-badges {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  justify-content: center;
-  margin-top: 0.75rem;
-}
-
 .perfil-badge {
   display: inline-flex;
   align-items: center;
@@ -49,9 +41,4 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.3px;
-}
-
-.perfil-badge-tipo {
-  background: rgba(184, 139, 74, 0.15);
-  color: var(--accent-base);
 }

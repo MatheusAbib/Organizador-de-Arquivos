@@ -1,0 +1,103 @@
+.perfil-contas {
+  width: 100%;
+  margin-top: 1.5rem;
+  text-align: left;
+}
+
+.perfil-contas-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.8rem;
+  color: var(--text-primary);
+}
+
+.perfil-contas-titulo h4 {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.perfil-contas-titulo > svg {
+  color: var(--accent-hover);
+}
+
+.perfil-conta-google {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-lg);
+  background: var(--bg-body);
+}
+
+.perfil-conta-google-cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.perfil-google-icone {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border-base);
+  border-radius: 11px;
+  background: #fff;
+}
+
+.perfil-google-icone svg {
+  width: 21px;
+  height: 21px;
+}
+
+.perfil-conta-google-textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.perfil-conta-google-textos strong {
+  font-size: 0.85rem;
+  color: var(--text-primary);
+}
+
+.perfil-conta-google-textos span {
+  font-size: 0.73rem;
+  color: var(--text-muted);
+}
+
+.perfil-conta-conectada {
+  color: #41976c;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+.perfil-conta-confirmacao {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.perfil-google-botao {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.perfil-google-botao[inert] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.perfil-conta-confirmacao small {
+  color: var(--text-muted);
+  text-align: center;
+  font-size: 0.75rem;
+}

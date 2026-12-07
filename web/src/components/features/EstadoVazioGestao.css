@@ -1,0 +1,33 @@
+.estado-vazio-gestao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .65rem;
+  padding: clamp(1.5rem, 5vw, 3rem) 1rem;
+  text-align: center;
+  min-height: 220px;
+}
+.estado-vazio-gestao-icone {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-xl);
+  background: var(--bg-hover);
+  color: var(--accent-base);
+  font-size: 1.8rem;
+  margin-bottom: .35rem;
+}
+.estado-vazio-gestao h3 {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-soft);
+}
+.estado-vazio-gestao p {
+  max-width: 340px;
+  font-size: .85rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}

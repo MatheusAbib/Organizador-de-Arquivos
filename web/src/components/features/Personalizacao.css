@@ -1,0 +1,186 @@
+.personalizacao-pasta {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  min-width: 0;
+}
+
+.personalizacao-pasta section {
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+}
+
+.personalizacao-pasta h4 {
+  font-size: .85rem;
+}
+
+.personalizacao-previa {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .65rem;
+  min-height: 125px;
+  padding: 1rem;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--cor-personalizada, var(--accent-base)) 12%, var(--bg-surface));
+  color: var(--cor-personalizada, var(--accent-base));
+}
+
+.personalizacao-previa svg {
+  font-size: 3rem;
+}
+
+.personalizacao-previa strong {
+  color: var(--text-primary);
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.personalizacao-cores {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .55rem;
+}
+
+.personalizacao-cor {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid var(--bg-surface);
+  border-radius: 50%;
+  outline: 1px solid var(--border-base);
+  cursor: pointer;
+}
+
+.personalizacao-cor[aria-pressed="true"] {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.personalizacao-cor-padrao,
+.personalizacao-cor-livre {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-height: 30px;
+  padding: .35rem .55rem;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  background: var(--bg-body);
+  color: var(--text-soft);
+  font-size: .72rem;
+  cursor: pointer;
+}
+
+.personalizacao-cor-padrao[aria-pressed="true"] {
+  border-color: var(--accent-base);
+  color: var(--accent-base);
+}
+
+.personalizacao-cor-livre input {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.personalizacao-icones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(75px, 1fr));
+  gap: .45rem;
+}
+
+.personalizacao-icones button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: 68px;
+  padding: .5rem .2rem;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  background: var(--bg-body);
+  color: var(--text-soft);
+  font-size: .65rem;
+  cursor: pointer;
+}
+
+.personalizacao-icones button svg {
+  font-size: 1.25rem;
+}
+
+.personalizacao-icones button:hover,
+.personalizacao-icones button[aria-pressed="true"] {
+  border-color: var(--accent-base);
+  color: var(--accent-base);
+  background: color-mix(in srgb, var(--accent-base) 10%, var(--bg-surface));
+}
+
+.personalizacao-restaurar {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  color: var(--accent-base);
+  font-size: .75rem;
+  cursor: pointer;
+}
+
+.miniatura-pasta.pasta-personalizada {
+  background: color-mix(in srgb, var(--cor-personalizada, var(--accent-base)) 14%, var(--bg-surface));
+  color: var(--cor-personalizada, var(--accent-base));
+}
+
+.produtividade-etiqueta.etiqueta-personalizada,
+.arquivo-item-etiquetas span.etiqueta-personalizada {
+  background: color-mix(in srgb, var(--cor-personalizada, var(--accent-base)) 22%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--cor-personalizada, var(--accent-base)) 45%, var(--border-base));
+  color: var(--text-primary);
+}
+
+.personalizacao-etiqueta-editor {
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+  padding: .75rem;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  background: var(--bg-body);
+}
+
+.personalizacao-etiqueta-editor strong {
+  font-size: .75rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+  .personalizacao-icones {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .personalizacao-cores {
+    gap: .65rem;
+  }
+}
+.arquivo-item-etiquetas > span.etiqueta-personalizada {
+  background: color-mix(in srgb, var(--cor-personalizada, var(--accent-base)) 25%, var(--bg-surface, #ffffff)) !important;
+  border: 1px solid var(--cor-personalizada, var(--accent-base)) !important;
+  color: var(--text-primary) !important;
+}
+
+.sidebar-fixadas {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+  padding: 0 0 1.25rem;
+  border-bottom: 1px solid var(--border-base);
+}

@@ -1,0 +1,380 @@
+[
+  {
+    "id": "pdf",
+    "label": "PDF",
+    "cor": "#f56565",
+    "icone": "FaFilePdf",
+    "extensoes": [
+      "pdf"
+    ]
+  },
+  {
+    "id": "word",
+    "label": "Word",
+    "cor": "#4299e1",
+    "icone": "FaFileWord",
+    "extensoes": [
+      "doc",
+      "docx",
+      "dot",
+      "dotx",
+      "docm",
+      "dotm"
+    ]
+  },
+  {
+    "id": "excel",
+    "label": "Excel",
+    "cor": "#48bb78",
+    "icone": "FaFileExcel",
+    "extensoes": [
+      "xls",
+      "xlsx",
+      "xlsm",
+      "xlsb",
+      "xlt",
+      "xltx",
+      "xltm",
+      "csv",
+      "tsv"
+    ]
+  },
+  {
+    "id": "powerpoint",
+    "label": "PowerPoint",
+    "cor": "#ed8936",
+    "icone": "FaFilePowerpoint",
+    "extensoes": [
+      "ppt",
+      "pptx",
+      "pptm",
+      "pot",
+      "potx",
+      "potm",
+      "pps",
+      "ppsx",
+      "ppsm"
+    ]
+  },
+  {
+    "id": "imagem",
+    "label": "Imagens",
+    "cor": "#48bb78",
+    "icone": "FiImage",
+    "extensoes": [
+      "jpg",
+      "jpeg",
+      "png",
+      "gif",
+      "bmp",
+      "svg",
+      "webp",
+      "ico",
+      "tif",
+      "tiff",
+      "raw",
+      "cr2",
+      "nef",
+      "arw",
+      "dng",
+      "avif",
+      "heic",
+      "heif",
+      "jxl"
+    ]
+  },
+  {
+    "id": "texto",
+    "label": "Texto",
+    "cor": "#718096",
+    "icone": "FiFileText",
+    "extensoes": [
+      "txt",
+      "rtf",
+      "md",
+      "log"
+    ]
+  },
+  {
+    "id": "video",
+    "label": "Vídeos",
+    "cor": "#d69e2e",
+    "icone": "FiVideo",
+    "extensoes": [
+      "mp4",
+      "avi",
+      "mov",
+      "wmv",
+      "flv",
+      "mkv",
+      "webm",
+      "m4v",
+      "mpg",
+      "mpeg",
+      "rm",
+      "rmvb",
+      "vob",
+      "m2ts",
+      "3gp"
+    ]
+  },
+  {
+    "id": "audio",
+    "label": "Áudios",
+    "cor": "#9f7aea",
+    "icone": "FiMusic",
+    "extensoes": [
+      "mp3",
+      "wav",
+      "flac",
+      "aac",
+      "ogg",
+      "m4a",
+      "wma",
+      "opus",
+      "aiff",
+      "mid",
+      "midi"
+    ]
+  },
+  {
+    "id": "compactado",
+    "label": "Compactados",
+    "cor": "#b58b55",
+    "icone": "FiArchive",
+    "extensoes": [
+      "zip",
+      "rar",
+      "7z",
+      "tar",
+      "gz",
+      "bz2",
+      "xz",
+      "zst"
+    ]
+  },
+  {
+    "id": "codigo",
+    "label": "Código-fonte",
+    "cor": "#64748b",
+    "icone": "FiCode",
+    "extensoes": [
+      "html",
+      "htm",
+      "css",
+      "scss",
+      "sass",
+      "less",
+      "js",
+      "jsx",
+      "ts",
+      "tsx",
+      "php",
+      "py",
+      "java",
+      "class",
+      "c",
+      "cpp",
+      "h",
+      "hpp",
+      "cs",
+      "vb",
+      "rb",
+      "go",
+      "rs",
+      "swift",
+      "kt",
+      "kts",
+      "dart",
+      "lua",
+      "pl",
+      "pm",
+      "t",
+      "vue",
+      "svelte",
+      "ps1"
+    ]
+  },
+  {
+    "id": "dados",
+    "label": "Dados",
+    "cor": "#0891b2",
+    "icone": "FiList",
+    "extensoes": [
+      "json",
+      "xml",
+      "yaml",
+      "yml",
+      "toml",
+      "ini",
+      "cfg",
+      "conf",
+      "config"
+    ]
+  },
+  {
+    "id": "banco_dados",
+    "label": "Banco de dados",
+    "cor": "#0891b2",
+    "icone": "FiDatabase",
+    "extensoes": [
+      "sql",
+      "mysql",
+      "pgsql",
+      "sqlite",
+      "db",
+      "sqlite3",
+      "db3",
+      "mdb",
+      "accdb",
+      "frm",
+      "myd",
+      "myi",
+      "ibd"
+    ]
+  },
+  {
+    "id": "design",
+    "label": "Design",
+    "cor": "#db5991",
+    "icone": "FiPenTool",
+    "extensoes": [
+      "psd",
+      "ai",
+      "eps",
+      "cdr",
+      "xd",
+      "sketch",
+      "fig"
+    ]
+  },
+  {
+    "id": "cad",
+    "label": "Modelagem 3D e CAD",
+    "cor": "#6366f1",
+    "icone": "FiBox",
+    "extensoes": [
+      "dwg",
+      "dxf",
+      "dgn",
+      "dwf",
+      "3dm",
+      "3ds",
+      "max",
+      "blend",
+      "obj",
+      "fbx",
+      "stl",
+      "step",
+      "stp",
+      "iges",
+      "igs",
+      "gltf",
+      "glb"
+    ]
+  },
+  {
+    "id": "fonte",
+    "label": "Fontes",
+    "cor": "#64748b",
+    "icone": "FiType",
+    "extensoes": [
+      "ttf",
+      "otf",
+      "woff",
+      "woff2",
+      "eot",
+      "fon"
+    ]
+  },
+  {
+    "id": "libreoffice",
+    "label": "LibreOffice",
+    "cor": "#16a34a",
+    "icone": "FiFileText",
+    "extensoes": [
+      "odt",
+      "ods",
+      "odp",
+      "odg"
+    ]
+  },
+  {
+    "id": "ebook",
+    "label": "Livros digitais",
+    "cor": "#0d9488",
+    "icone": "FiBookOpen",
+    "extensoes": [
+      "epub",
+      "mobi",
+      "azw",
+      "azw3"
+    ]
+  },
+  {
+    "id": "executavel",
+    "label": "Executáveis",
+    "cor": "#64748b",
+    "icone": "FiPackage",
+    "extensoes": [
+      "exe",
+      "msi",
+      "bat",
+      "cmd",
+      "sh",
+      "app",
+      "deb",
+      "rpm",
+      "dmg",
+      "pkg",
+      "apk",
+      "dll",
+      "sys",
+      "drv",
+      "reg"
+    ]
+  },
+  {
+    "id": "disco",
+    "label": "Imagens de disco",
+    "cor": "#94a3b8",
+    "icone": "FiDisc",
+    "extensoes": [
+      "iso",
+      "img",
+      "vhd",
+      "vmdk",
+      "vhdx"
+    ]
+  },
+  {
+    "id": "certificado",
+    "label": "Certificados",
+    "cor": "#b7791f",
+    "icone": "FiShield",
+    "extensoes": [
+      "cer",
+      "crt",
+      "pem",
+      "pfx",
+      "p12",
+      "der"
+    ]
+  },
+  {
+    "id": "outros",
+    "label": "Outros",
+    "cor": "#a0aec0",
+    "icone": "FiFile",
+    "extensoes": [
+      "torrent",
+      "part",
+      "crdownload",
+      "bak",
+      "backup",
+      "old",
+      "tmp",
+      "temp"
+    ]
+  }
+]

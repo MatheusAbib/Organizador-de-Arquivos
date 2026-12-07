@@ -1,64 +1,104 @@
-﻿.upload-zone {
+.upload-zone {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  padding: 2rem 1rem;
+  gap: 1rem;
+  padding: 1.5rem 1rem;
   background: var(--bg-surface);
-  border: 2px dashed var(--border-base);
-  border-radius: var(--radius-2xl);
-  text-align: center;
+  border: 1px dashed var(--accent-base);
+  border-radius: var(--radius-xl);
   cursor: pointer;
-  transition: all var(--transition-base);
+  transition: background var(--transition-base), border-color var(--transition-base);
 }
 
 .upload-zone:hover,
 .upload-zone-ativo {
-  border-color: var(--accent-base);
   background: var(--bg-hover);
+  border-color: var(--accent-hover);
 }
 
-.upload-zone-ativo {
-  transform: scale(1.01);
+.upload-zone-simbolo {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-hover);
+  color: var(--accent-base);
 }
 
 .upload-zone-icon {
-  color: var(--accent-base);
-  font-size: 2.5rem;
-  margin-bottom: 0.3rem;
+  font-size: 1.65rem;
+}
+
+.upload-zone-texto {
+  flex: 1;
+  min-width: 0;
 }
 
 .upload-zone-titulo {
-  font-size: 0.95rem;
+  font-size: 0.9rem;
+  font-weight: 600;
   color: var(--text-soft);
-  font-weight: 500;
 }
 
 .upload-zone-info {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   color: var(--text-muted);
-  max-width: 380px;
-  line-height: 1.5;
 }
 
+.upload-zone-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.upload-zone-enviar,
 .upload-zone-formatos {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  margin-top: 0.75rem;
-  padding: 0.4rem 0.9rem;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.8rem;
   border: 1px solid var(--border-base);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-md);
   background: var(--bg-body);
-  color: var(--text-muted);
+  color: var(--text-soft);
   font-size: 0.75rem;
-  font-weight: 500;
-  transition: all var(--transition-base);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transition-base), color var(--transition-base), border-color var(--transition-base);
+}
+
+.upload-zone-enviar {
+  background: var(--accent-base);
+  border-color: var(--accent-base);
+  color: #fff;
+}
+
+.upload-zone-enviar:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 .upload-zone-formatos:hover {
   color: var(--accent-base);
   border-color: var(--accent-base);
-  transform: translateY(-1px);
+}
+
+@media (max-width: 700px) {
+  .upload-zone {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 1.25rem 1rem;
+  }
+
+  .upload-zone-acoes {
+    width: 100%;
+  }
+
+  .upload-zone-acoes > button {
+    flex: 1;
+  }
 }

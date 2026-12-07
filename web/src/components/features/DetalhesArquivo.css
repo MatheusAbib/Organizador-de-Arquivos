@@ -1,0 +1,138 @@
+.detalhes-arquivo {
+  display: flex;
+  flex-direction: column;
+  gap: .85rem;
+  min-width: 0;
+}
+
+.detalhes-arquivo-nome {
+  overflow-wrap: anywhere;
+  font-size: .95rem;
+}
+
+.detalhes-arquivo-acoes {
+  display: flex;
+  gap: .5rem;
+}
+
+.detalhes-arquivo-acoes > :first-child {
+  flex: 1;
+}
+
+.detalhes-arquivo section {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  border-top: 1px solid var(--border-base);
+  padding-top: .85rem;
+}
+
+.detalhes-arquivo h4 {
+  font-family: var(--font-sans);
+  font-size: .85rem;
+}
+
+.detalhes-arquivo dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .5rem;
+  font-size: .75rem;
+}
+
+.detalhes-arquivo dt {
+  color: var(--text-muted);
+}
+
+.detalhes-arquivo dd {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.detalhes-arquivo-localizacao {
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  min-width: 0;
+}
+
+.detalhes-arquivo-localizacao > span {
+  color: var(--text-muted);
+  font-size: .75rem;
+}
+
+.detalhes-arquivo-opcoes {
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  padding: .4rem;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-lg);
+}
+
+.detalhes-arquivo-opcoes > .btn {
+  width: 100%;
+  justify-content: flex-start;
+  gap: .75rem;
+  padding: .45rem;
+  border-radius: var(--radius-md);
+  white-space: normal;
+  text-align: left;
+}
+
+.detalhes-arquivo-opcoes .btn-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-md);
+  background: var(--bg-body);
+  color: var(--accent-hover);
+  font-size: 1rem;
+}
+
+.detalhes-arquivo-seta {
+  margin-left: auto;
+  flex-shrink: 0;
+  opacity: .6;
+}
+
+.detalhes-arquivo-comentario {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  margin: .25rem;
+  padding: .8rem;
+  background: var(--bg-body);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+.detalhes-arquivo-comentario span {
+  font-size: .7rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.detalhes-arquivo-comentario p {
+  white-space: pre-wrap;
+  font-size: .8rem;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.detalhes-arquivo .detalhes-arquivo-excluir {
+  justify-content: flex-start;
+  gap: .75rem;
+  padding: .85rem 1rem;
+  border: 1px solid rgba(196, 69, 54, .18);
+  border-radius: var(--radius-lg);
+  background: rgba(196, 69, 54, .06);
+  color: #c44536;
+}
+
+.detalhes-arquivo .detalhes-arquivo-excluir:hover {
+  background: rgba(196, 69, 54, .12);
+  border-color: rgba(196, 69, 54, .35);
+}

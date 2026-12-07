@@ -1,0 +1,42 @@
+.capa-video-acoes {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  min-width: 0;
+}
+
+.capa-video-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.capa-video-editor p {
+  color: var(--text-muted);
+  font-size: .85rem;
+  line-height: 1.5;
+}
+
+.capa-video-editor video {
+  display: block;
+  width: 100%;
+  max-height: 55vh;
+  background: #000;
+  border-radius: var(--radius-md);
+}
+
+.capa-video-posicao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .85rem;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  background: var(--bg-body);
+  font-size: .85rem;
+}
+
+.capa-video-posicao span {
+  color: var(--text-muted);
+}

@@ -1,12 +1,11 @@
 ﻿import { useEffect, useMemo, useState } from 'react'
-import { FiMessageSquare } from 'react-icons/fi'
+import { FiMessageSquare, FiTrash2, FiSave } from 'react-icons/fi'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/hooks/useToast'
 import { comentarArquivo } from '@/services/arquivos'
 import type { Arquivo } from '@/types/arquivo'
 import { validarCampos, validarObrigatorio } from '@/utils/validacao'
-import { FiSave } from 'react-icons/fi'
 import './ModalComentario.css'
 
 interface ModalComentarioProps {
@@ -80,20 +79,25 @@ export function ModalComentario({ arquivo, onFechar, onSalvo }: ModalComentarioP
       footer={
         <>
           {temComentarioSalvo && (
-            <Button variant="danger" onClick={remover} disabled={salvando}>
-              Remover
-            </Button>
+          <Button
+            variant="danger"
+            icon={<FiTrash2 />}
+            onClick={remover}
+            disabled={salvando}
+          >
+            Remover
+          </Button>
           )}
           <Button variant="secondary" onClick={onFechar} disabled={salvando}>
             Cancelar
           </Button>
           <Button
+            icon={<FiSave />}
             onClick={salvar}
             loading={salvando}
             loadingText="Salvando..."
             disabled={!validacao.valido}
           >
-          <FiSave />
             Salvar
           </Button>
         </>

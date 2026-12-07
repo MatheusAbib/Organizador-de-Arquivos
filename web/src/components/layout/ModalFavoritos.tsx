@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { FiStar } from 'react-icons/fi'
 import { Modal } from '@/components/ui/Modal'
 import { EstadoVazio } from '@/components/ui/EstadoVazio'
@@ -11,10 +11,14 @@ import type { Arquivo } from '@/types/arquivo'
 import './ModalFavoritos.css'
 
 export function ModalFavoritos() {
-  const { modalAberto, fecharModal, abrirArquivo, baixarArquivo, alternarFavorito } =
-    useFavoritos()
-  const { usuario } = useAuth()
+  const {
+    modalAberto,
+    fecharModal,
+    abrirArquivo,
+    alternarFavorito
+  } = useFavoritos()
 
+  const { usuario } = useAuth()
   const [favoritos, setFavoritos] = useState<Arquivo[]>([])
   const [carregando, setCarregando] = useState(false)
 
@@ -24,17 +28,24 @@ export function ModalFavoritos() {
     let cancelado = false
     setCarregando(true)
 
-    Promise.all([listarArquivos(usuario.id), listarArquivosEmPastas(usuario.id)])
-      .then(([raiz, pastas]) => {
+    Promise.all([
+      listarArquivos(usuario.id),
+      listarArquivosEmPastas(usuario.id)
+    ])
+      .then(([raiz, arquivosPastas]) => {
         if (cancelado) return
-        const todos = [...raiz, ...pastas]
-        const idsUnicos = new Set<number>()
-        const unicos = todos.filter((a) => {
-          if (idsUnicos.has(a.id)) return false
-          idsUnicos.add(a.id)
-          return true
-        })
-        setFavoritos(unicos.filter((a) => a.favorito === 1 || a.favorito === true))
+
+        const unicos = new Map<number, Arquivo>()
+
+        for (const arquivo of [...raiz, ...arquivosPastas]) {
+          unicos.set(arquivo.id, arquivo)
+        }
+
+        setFavoritos(
+          [...unicos.values()].filter(
+            arquivo => arquivo.favorito === 1 || arquivo.favorito === true
+          )
+        )
       })
       .catch(() => {
         if (!cancelado) setFavoritos([])
@@ -49,8 +60,22 @@ export function ModalFavoritos() {
   }, [modalAberto, usuario])
 
   function removerLocalmente(arquivo: Arquivo) {
-    setFavoritos((atual) => atual.filter((a) => a.id !== arquivo.id))
+    setFavoritos(atual => atual.filter(a => a.id !== arquivo.id))
     alternarFavorito(arquivo)
+  }
+
+  function selecionarArquivo(arquivo: Arquivo) {
+
+    window.dispatchEvent(
+      new CustomEvent('organizador:selecionar-favorito', {
+        detail: arquivo
+      })
+    )
+  }
+
+  function visualizarArquivo(arquivo: Arquivo) {
+    fecharModal()
+    abrirArquivo(arquivo)
   }
 
   return (
@@ -71,14 +96,13 @@ export function ModalFavoritos() {
         />
       ) : (
         <div className="modal-favoritos-grid">
-          {favoritos.map((arquivo) => (
+          {favoritos.map(arquivo => (
             <CardArquivo
               key={arquivo.id}
               arquivo={arquivo}
               onFavoritar={removerLocalmente}
-              onAbrir={abrirArquivo}
-              onBaixar={baixarArquivo}
-              podeEditar={false}
+              onAbrir={visualizarArquivo}
+              onSelecionar={selecionarArquivo}
             />
           ))}
         </div>

@@ -1,4 +1,4 @@
-﻿export type TipoArquivo =
+export type TipoArquivo =
   | 'pdf'
   | 'word'
   | 'excel'
@@ -6,6 +6,19 @@
   | 'imagem'
   | 'texto'
   | 'video'
+  | 'audio'
+  | 'compactado'
+  | 'codigo'
+  | 'dados'
+  | 'banco_dados'
+  | 'design'
+  | 'cad'
+  | 'fonte'
+  | 'libreoffice'
+  | 'ebook'
+  | 'executavel'
+  | 'disco'
+  | 'certificado'
   | 'outros'
 
 export interface Arquivo {
@@ -13,6 +26,7 @@ export interface Arquivo {
   usuario_id: number
   nome_original: string
   nome_arquivo: string
+  url_visualizacao?: string
   tipo_arquivo: TipoArquivo
   tamanho: number
   data_upload: string

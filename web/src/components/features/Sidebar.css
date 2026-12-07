@@ -1,12 +1,12 @@
-﻿.sidebar {
+.sidebar {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
   padding: 1.25rem;
-  background: var(--bg-sidebar);
+  background: color-mix(in srgb, var(--bg-sidebar) 65%, var(--bg-body));
   border: 1px solid var(--border-base);
   border-radius: var(--radius-2xl);
-  height: fit-content;
+  min-height: min(540px, 75dvh);
 }
 
 .sidebar-header {
@@ -79,12 +79,13 @@
 
 .sidebar-item-ativa {
   border: 1px solid var(--accent-base);
+  background: var(--bg-hover);
   color: var(--accent-base);
   font-weight: 600;
 }
 
 .sidebar-item-raiz {
-  border: 1px dashed var(--accent-base);
+  border: 1px solid transparent;
   background: var(--bg-body);
   margin-bottom: 0.3rem;
 }
@@ -169,92 +170,6 @@
 
 .sidebar-item {
   position: relative;
-}
-
-.sidebar-item-menu {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 0.9rem;
-  flex-shrink: 0;
-  transition: all var(--transition-base);
-}
-
-.sidebar-item:hover .sidebar-item-menu,
-.sidebar-item-ativa .sidebar-item-menu,
-.sidebar-item-ativa .sidebar-prefixo {
-  opacity: 0.7;
-  color: var(--accent-base);
-}
-
-.sidebar-item-menu:hover {
-  opacity: 1 !important;
-  background: var(--bg-surface);
-  color: var(--accent-base);
-}
-
-.sidebar-item-dropdown {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0.5rem;
-  z-index: 50;
-  min-width: 140px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-base);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-  overflow: hidden;
-  animation: sidebar-dropdown-fade 0.15s ease;
-}
-
-.sidebar-item-dropdown-opcao {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  padding: 0.55rem 0.85rem;
-  border: none;
-  background: transparent;
-  color: var(--text-soft);
-  font-size: 0.8rem;
-  font-weight: 500;
-  text-align: left;
-  transition: background var(--transition-base);
-}
-
-.sidebar-item-dropdown-opcao:hover {
-  background: var(--bg-hover);
-}
-
-.sidebar-item-dropdown-opcao svg {
-  color: var(--accent-base);
-  font-size: 0.85rem;
-  flex-shrink: 0;
-}
-
-.sidebar-item-dropdown-perigo {
-  color: #c44536;
-}
-
-.sidebar-item-dropdown-perigo svg {
-  color: #c44536;
-}
-
-@keyframes sidebar-dropdown-fade {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 .sidebar-item-contagem {
@@ -369,4 +284,78 @@
 .sidebar-item-acao-perigo:hover {
   background: #c44536;
   color: #ffffff;
+}
+
+.sidebar-item-destino {
+  outline: 1px dashed var(--accent-base);
+  outline-offset: -1px;
+  background: color-mix(in srgb, var(--accent-base) 15%, var(--bg-surface));
+  color: var(--accent-base);
+}
+
+.arquivo-item[draggable="true"] {
+  cursor: grab;
+}
+
+.arquivo-item[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.sidebar-pasta-balao {
+  position: fixed;
+  z-index: 1790;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .5rem;
+  width: max-content;
+  max-width: min(240px, calc(100vw - 24px));
+  padding: .7rem .85rem;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  pointer-events: none;
+  animation: sidebar-balao-entrada 160ms ease both;
+}
+
+.sidebar-pasta-balao strong {
+  font-size: .8rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.sidebar-pasta-balao-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .25rem .5rem;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-size: .68rem;
+  font-weight: 600;
+}
+
+.sidebar-pasta-balao-etiqueta svg {
+  font-size: .85rem;
+  flex-shrink: 0;
+}
+
+@keyframes sidebar-balao-entrada {
+  from {
+    opacity: 0;
+    transform: translateX(-5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-pasta-balao {
+    animation: none;
+  }
 }

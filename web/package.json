@@ -10,19 +10,28 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@react-oauth/google": "^0.13.5",
     "axios": "^1.20.0",
+    "epubjs": "^0.3.93",
+    "highlight.js": "^11.12.0",
+    "libarchive.js": "^2.0.2",
     "mammoth": "^1.13.0",
+    "pdfjs-dist": "^6.5.438",
     "pptx-preview": "^1.0.7",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-icons": "^5.7.0",
+    "react-markdown": "^10.1.0",
     "react-router-dom": "^7.18.4",
-    "xlsx": "^0.18.5"
+    "remark-gfm": "^4.0.1",
+    "three": "^0.187.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.1.1",
     "oxlint": "^1.81.0",
     "typescript": "~6.0.2",

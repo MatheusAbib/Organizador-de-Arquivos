@@ -1,0 +1,52 @@
+.modal-overlay-sidebar {
+  align-items: stretch;
+  justify-content: flex-end;
+  padding: 0;
+}
+
+.modal-sidebar {
+  width: min(100%, 400px);
+  max-width: none;
+  height: 100dvh;
+  max-height: 100dvh;
+  border: 0;
+  border-left: 1px solid var(--border-base);
+  border-radius: 0;
+  animation: painel-lateral-entrada .3s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.modal-sidebar .modal-head {
+  padding: 1rem 1.25rem;
+}
+
+.modal-sidebar .modal-body {
+  flex: 1;
+  min-height: 0;
+  padding: 1.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@keyframes painel-lateral-entrada {
+  from {
+    transform: translateX(100%);
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 600px) {
+  .modal-sidebar {
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-sidebar {
+    animation: none;
+  }
+}

@@ -1,36 +1,24 @@
-﻿import { useRef, type ChangeEvent } from 'react'
-import { FiGrid, FiList, FiSearch, FiUploadCloud, FiX } from 'react-icons/fi'
-import { Button } from '@/components/ui/Button'
+import type { ReactNode } from 'react'
+import { FiGrid, FiList, FiSearch, FiX } from 'react-icons/fi'
 import './BarraAcoes.css'
 
 export type Visualizacao = 'grid' | 'lista'
 
 interface BarraAcoesProps {
+  filtros?: ReactNode
   busca: string
   onBuscaChange: (valor: string) => void
   visualizacao: Visualizacao
   onVisualizacaoChange: (valor: Visualizacao) => void
-  onUpload: (arquivos: FileList) => void
-  mostrarAcoes?: boolean
 }
 
 export function BarraAcoes({
+  filtros,
   busca,
   onBuscaChange,
   visualizacao,
-  onVisualizacaoChange,
-  onUpload,
-  mostrarAcoes = true
+  onVisualizacaoChange
 }: BarraAcoesProps) {
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  function handleArquivos(e: ChangeEvent<HTMLInputElement>) {
-    if (e.target.files && e.target.files.length > 0) {
-      onUpload(e.target.files)
-      e.target.value = ''
-    }
-  }
-
   return (
     <div className="barra-acoes">
       <div className="barra-acoes-busca">
@@ -54,6 +42,7 @@ export function BarraAcoes({
         )}
       </div>
 
+      {filtros}
       <div className="barra-acoes-visualizacao" role="group" aria-label="Modo de visualização">
         <button
           type="button"
@@ -64,7 +53,7 @@ export function BarraAcoes({
           title="Visualização em grade"
         >
           <FiGrid />
-          <span>Grid</span>
+          <span>Grade</span>
         </button>
         <button
           type="button"
@@ -79,27 +68,9 @@ export function BarraAcoes({
         </button>
       </div>
 
-      {mostrarAcoes && (
-        <div className="barra-acoes-botoes">
-          <Button
-            variant="success"
-            icon={<FiUploadCloud />}
-            onClick={() => inputRef.current?.click()}
-          >
-            Upload
-          </Button>
-        </div>
-      )}
 
-      {mostrarAcoes && (
-        <input
-          ref={inputRef}
-          type="file"
-          multiple
-          style={{ display: 'none' }}
-          onChange={handleArquivos}
-        />
-      )}
+
+
     </div>
   )
 }

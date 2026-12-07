@@ -1,7 +1,6 @@
-﻿
-import { useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
-import { FiFolder, FiMenu, FiStar, FiX } from 'react-icons/fi'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
+import { FiFolder, FiMenu, FiX } from 'react-icons/fi'
 import { BotaoTema } from '@/components/ui/BotaoTema'
 import { MenuUsuario } from './MenuUsuario'
 import { ModalFavoritos } from './ModalFavoritos'
@@ -10,40 +9,47 @@ import { useAuth } from '@/hooks/useAuth'
 import './Navbar.css'
 
 interface NavbarProps {
-  children?: ReactNode
-  compacta?: boolean
+  publica?: boolean
+  acoes?: ReactNode
 }
 
-export function Navbar({ children, compacta = false }: NavbarProps) {
+export function Navbar({ publica = false, acoes }: NavbarProps) {
   const { contador, abrirModal } = useFavoritos()
-  const { ehAdmin } = useAuth()
+  const { autenticado, ehAdmin } = useAuth()
+  const location = useLocation()
+
+  const contexto = publica || !autenticado
+    ? 'publico'
+    : location.pathname.startsWith('/admin')
+      ? 'admin'
+      : 'usuario'
+
+  const exibirUsuario = contexto !== 'publico'
+  const exibirFavoritos = contexto === 'usuario' && !ehAdmin
+
   const [menuAberto, setMenuAberto] = useState(false)
   const refNav = useRef<HTMLElement>(null)
 
   useEffect(() => {
-    function fechar(e: MouseEvent) {
-      if (refNav.current && !refNav.current.contains(e.target as Node)) {
+    function fechar(event: MouseEvent) {
+      if (refNav.current && !refNav.current.contains(event.target as Node)) {
         setMenuAberto(false)
       }
     }
 
-    if (menuAberto) {
-      document.addEventListener('mousedown', fechar)
-    }
-
-    return () => document.removeEventListener('mousedown', fechar)
-  }, [menuAberto])
-
-  useEffect(() => {
-    function fecharEscape(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
+    function fecharEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
         setMenuAberto(false)
       }
     }
 
+    document.addEventListener('mousedown', fechar)
     document.addEventListener('keydown', fecharEscape)
 
-    return () => document.removeEventListener('keydown', fecharEscape)
+    return () => {
+      document.removeEventListener('mousedown', fechar)
+      document.removeEventListener('keydown', fecharEscape)
+    }
   }, [])
 
   function handleFavoritos() {
@@ -54,7 +60,7 @@ export function Navbar({ children, compacta = false }: NavbarProps) {
   return (
     <>
       <header
-        className={`navbar ${compacta ? 'navbar-compacta' : 'navbar-completa'}`}
+        className={`navbar navbar-${contexto}`}
         ref={refNav}
       >
         <div className="navbar-brand">
@@ -67,11 +73,11 @@ export function Navbar({ children, compacta = false }: NavbarProps) {
           </div>
         </div>
 
-        {!compacta && (
+        {exibirUsuario && (
           <button
             type="button"
             className="navbar-hamburguer"
-            onClick={() => setMenuAberto((v) => !v)}
+            onClick={() => setMenuAberto((valor) => !valor)}
             aria-label={menuAberto ? 'Fechar menu' : 'Abrir menu'}
             aria-expanded={menuAberto}
             aria-controls="navbar-menu"
@@ -82,40 +88,21 @@ export function Navbar({ children, compacta = false }: NavbarProps) {
 
         <div
           id="navbar-menu"
-          className={`navbar-actions ${
-            menuAberto ? 'navbar-actions-aberto' : ''
-          } ${compacta ? 'navbar-actions-compacta' : ''}`}
+          className={`navbar-actions ${menuAberto ? 'navbar-actions-aberto' : ''}`}
         >
-          {children}
-
-          {!compacta && !ehAdmin && (
-            <button
-              type="button"
-              className="navbar-favoritos-btn"
-              onClick={handleFavoritos}
-              title="Meus favoritos"
-            >
-              <FiStar />
-
-              <span className="navbar-favoritos-texto">
-                Favoritos
-              </span>
-
-              {contador > 0 && (
-                <span className="navbar-favoritos-contador">
-                  {contador}
-                </span>
-              )}
-            </button>
-          )}
-
           <BotaoTema />
 
-          {!compacta && <MenuUsuario />}
+          {exibirUsuario && (
+            <MenuUsuario
+              onFavoritos={exibirFavoritos ? handleFavoritos : undefined}
+              contadorFavoritos={contador}
+              acoes={exibirFavoritos ? acoes : undefined}
+            />
+          )}
         </div>
       </header>
 
-      <ModalFavoritos />
+      {exibirFavoritos && <ModalFavoritos />}
     </>
   )
 }

@@ -12,6 +12,14 @@
   flex-wrap: wrap;
 }
 
+.admin-header button{
+  flex: 0;
+}
+
+.admin-header button:hover {
+  background: var(--bg-hover);
+}
+
 .admin-titulo {
   font-size: 1.5rem;
   font-weight: 700;
@@ -27,7 +35,7 @@
 .admin-stats {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1rem;
+  gap: 0.8rem;
 }
 
 .admin-bloco {

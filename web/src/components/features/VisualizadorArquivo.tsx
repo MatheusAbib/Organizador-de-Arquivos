@@ -1,4 +1,6 @@
-﻿import type { Arquivo } from '@/types/arquivo'
+import { VisualizadorEspecial } from './VisualizadorEspecial'
+import { formatoVisualizacao } from '@/utils/formatosVisualizacao'
+import type { Arquivo } from '@/types/arquivo'
 import { VisualizadorImagem } from './VisualizadorImagem'
 import { VisualizadorTexto } from './VisualizadorTexto'
 import { VisualizadorPDF } from './VisualizadorPDF'
@@ -9,11 +11,15 @@ import { VisualizadorPowerPoint } from './VisualizadorPowerPoint'
 interface VisualizadorArquivoProps {
   arquivo: Arquivo | null
   onClose: () => void
-  onBaixar: (arquivo: Arquivo) => void
+  onBaixar?: (arquivo: Arquivo) => void
 }
 
 export function VisualizadorArquivo({ arquivo, onClose, onBaixar }: VisualizadorArquivoProps) {
   if (!arquivo) return null
+
+  if (formatoVisualizacao(arquivo)) {
+    return <VisualizadorEspecial key={arquivo.id} arquivo={arquivo} onClose={onClose} onBaixar={onBaixar} />
+  }
 
   if (arquivo.tipo_arquivo === 'imagem') {
     return <VisualizadorImagem arquivo={arquivo} onClose={onClose} onBaixar={onBaixar} />

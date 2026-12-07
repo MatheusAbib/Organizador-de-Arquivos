@@ -1,0 +1,85 @@
+.caminho-pastas {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  flex: 1 1 220px;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.caminho-pastas-grupo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.caminho-pastas-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.2rem;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+  min-width: 0;
+  transition: color var(--transition-base);
+}
+
+.caminho-pastas-item span {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.caminho-pastas-item svg {
+  flex-shrink: 0;
+  font-size: 0.9rem;
+}
+
+.caminho-pastas-item:hover {
+  color: var(--accent-base);
+}
+
+.caminho-pastas-item.atual {
+  color: var(--text-soft);
+  font-weight: 600;
+}
+
+.caminho-pastas-separador {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  opacity: 0.65;
+}
+
+
+.caminho-pastas-compacto {
+  flex: none;
+  width: 100%;
+  padding: .65rem .75rem;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  background: var(--bg-body);
+  gap: .15rem;
+}
+
+.caminho-pastas-compacto .caminho-pastas-item {
+  font-size: .75rem;
+}
+
+.caminho-pastas-compacto button.caminho-pastas-item {
+  color: var(--accent-base);
+}
+
+.caminho-pastas-compacto button.caminho-pastas-item:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .caminho-pastas:not(.caminho-pastas-compacto) {
+    flex-basis: 100%;
+  }
+}
