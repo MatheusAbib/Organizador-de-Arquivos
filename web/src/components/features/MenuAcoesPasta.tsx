@@ -1,3 +1,4 @@
+import { FiLink2 } from 'react-icons/fi'
 import { createPortal } from 'react-dom'
 import { FiMove } from 'react-icons/fi'
 import { FiBookmark, FiSliders } from 'react-icons/fi'
@@ -21,6 +22,9 @@ import type { Pasta } from '@/types/arquivo'
 import './MenuAcoesPasta.css'
 
 interface MenuAcoesPastaProps {
+  podePersonalizar?: boolean
+  compartilhada?: boolean
+  onDesvincular?: () => void
   pasta: Pasta
   onEnviarArquivos?: (pasta: Pasta) => void
   onEditar?: (pasta: Pasta) => void
@@ -32,6 +36,9 @@ interface MenuAcoesPastaProps {
 }
 
 export function MenuAcoesPasta({
+  podePersonalizar = false,
+  compartilhada = false,
+  onDesvincular,
   pasta,
   onEnviarArquivos,
   onEditar,
@@ -167,16 +174,22 @@ export function MenuAcoesPasta({
     {
       nome: baixando ? 'Preparando ZIP...' : 'Baixar ZIP',
       icone: FiDownload,
-      executar: usuario && Number(usuario.id) === Number(pasta.usuario_id)
+      executar: usuario && (compartilhada || Number(usuario.id) === Number(pasta.usuario_id))
         ? baixarPasta
         : undefined,
       desabilitado: baixando
     },
     { nome: 'Compartilhar', icone: FiShare2, executar: onCompartilhar },
-    { nome: 'Personalizar pasta', icone: FiSliders, executar: propria ? () => setPersonalizando(true) : undefined },
+    { nome: 'Personalizar pasta', icone: FiSliders, executar: (propria || podePersonalizar) ? () => setPersonalizando(true) : undefined },
     { nome: config.fixada ? 'Desafixar pasta' : 'Fixar pasta', icone: FiBookmark, executar: propria ? alternarFixacao : undefined, desabilitado: fixando },
     { nome: 'Renomear', icone: FiEdit2, executar: onEditar },
-    { nome: 'Excluir', icone: FiTrash2, executar: onExcluir, perigo: true }
+    { nome: 'Excluir', icone: FiTrash2, executar: !compartilhada && Number(usuario?.id) === Number(pasta.usuario_id) ? onExcluir : undefined, perigo: true }
+    , {
+      nome: 'Desvincular compartilhamento',
+      icone: FiLink2,
+      executar: onDesvincular,
+      perigo: true
+    }
   ].filter(acao => !!acao.executar)
 
   if (!acoes.length) return null

@@ -56,6 +56,7 @@ const upload = multer({
 
 const pool = mysql.createPool({
     host: process.env.MYSQL_ADDON_HOST || process.env.DB_HOST,
+    allowPublicKeyRetrieval: (process.env.MYSQL_ADDON_HOST || process.env.DB_HOST) === '127.0.0.1',
     user: process.env.MYSQL_ADDON_USER || process.env.DB_USER,
     password: process.env.MYSQL_ADDON_PASSWORD || process.env.DB_PASSWORD,
     database: process.env.MYSQL_ADDON_DB || process.env.DB_NAME,
@@ -791,7 +792,20 @@ app.get('/api/pastas/:id/download', authMiddleware, permissoes.pastaGuard('id', 
 app.post('/api/pastas', authMiddleware, permissoes.criarPasta, async (req, res) => {
     try {
         const { nome, pasta_pai_id } = req.body;
-        const usuario_id = req.usuario.id;
+        let usuario_id = req.usuario.id;
+
+        if (pasta_pai_id) {
+            const [pais] = await pool.query(
+                'SELECT usuario_id FROM pastas WHERE id = ? AND excluido_em IS NULL',
+                [pasta_pai_id]
+            );
+
+            if (!pais.length) {
+                return res.status(404).json({ error: 'Pasta superior indisponível' });
+            }
+
+            usuario_id = pais[0].usuario_id;
+        }
         
         if (!usuario_id || !nome) {
             return res.status(400).json({ error: 'Usuário e nome são obrigatórios' });
@@ -1008,7 +1022,7 @@ app.put('/api/pastas/:id/mover', authMiddleware, async (req, res) => {
     } finally { if(db) db.release(); }
 });
 
-app.put('/api/pastas/:id', authMiddleware, permissoes.pastaGuard('id', 'proprietario'), async (req, res) => {
+app.put('/api/pastas/:id', authMiddleware, permissoes.pastaGuard('id', 'editar'), async (req, res) => {
     try {
         const { nome } = req.body;
         const { id } = req.params;
@@ -1141,6 +1155,7 @@ app.put('/api/compartilhamentos/:pasta_id/:usuario_id', authMiddleware, permisso
 
 app.delete('/api/compartilhamentos/id/:id', authMiddleware, permissoes.compartilhamento, async (req, res) => {
     try {
+        await req.capturarCompartilhamento?.();
         const { id } = req.params;
         
         const [result] = await pool.query(
@@ -1182,22 +1197,45 @@ app.get('/api/compartilhados/:us_id', authMiddleware, permissoes.usuario('us_id'
 
 app.delete('/api/compartilhamentos/:pasta_id', authMiddleware, async (req, res) => {
     try {
-        const { pasta_id } = req.params;
-        const usuario_id = req.usuario.id;
-        
-        console.log('Removendo compartilhamento:', { pasta_id, usuario_id });
-        
+        await req.capturarCompartilhamento?.();
+        const pasta_id = Number(req.params.pasta_id);
+        const solicitante = Number(req.usuario.id);
+        const usuario_id = Number(req.query.usuario_id ?? solicitante);
+
+        if (
+            !Number.isSafeInteger(pasta_id) || pasta_id <= 0 ||
+            !Number.isSafeInteger(usuario_id) || usuario_id <= 0
+        ) {
+            return res.status(400).json({ error: 'Identificação inválida' });
+        }
+
+        const [pastas] = await pool.query(
+            'SELECT usuario_id FROM pastas WHERE id = ? AND excluido_em IS NULL',
+            [pasta_id]
+        );
+
+        if (!pastas.length) {
+            return res.status(404).json({ error: 'Pasta não encontrada' });
+        }
+
+        const proprietario = Number(pastas[0].usuario_id);
+
+        if (solicitante !== proprietario && solicitante !== usuario_id) {
+            return res.status(403).json({ error: 'Sem permissão para remover este compartilhamento' });
+        }
+
         const [result] = await pool.query(
-            'DELETE FROM compartilhamentos WHERE pasta_id = ? AND usuario_compartilhado_id = ?', 
+            'DELETE FROM compartilhamentos WHERE pasta_id = ? AND usuario_compartilhado_id = ?',
             [pasta_id, usuario_id]
         );
-        
+
         if (result.affectedRows === 0) {
             return res.status(404).json({ error: 'Compartilhamento não encontrado' });
         }
-        
-        res.json({ message: 'Pasta removida da sua lista com sucesso' });
+
+        res.json({ message: 'Compartilhamento removido com sucesso' });
     } catch (error) {
+        console.error('Erro ao remover compartilhamento:', error);
         res.status(500).json({ error: 'Erro ao remover compartilhamento' });
     }
 });

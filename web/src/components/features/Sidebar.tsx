@@ -1,21 +1,14 @@
+import { AtividadesColaborador } from './AtividadesColaborador'
+import { FiEye } from 'react-icons/fi'
 import { createPortal } from 'react-dom'
 import { FaBookmark } from 'react-icons/fa'
 import { IconePasta, icones } from './Personalizacao'
 import { usePersonalizacao } from '@/hooks/usePersonalizacao'
 import './Produtividade.css'
-import { FiClock } from 'react-icons/fi'
+import { FiLink2, FiChevronDown, FiChevronRight, FiUser, FiClock, FiEdit2, FiFolderPlus, FiShare2, FiUsers } from 'react-icons/fi'
 import type { DragEvent } from 'react'
 import { MenuAcoesPasta } from './MenuAcoesPasta'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  FiChevronDown,
-  FiChevronRight,
-  FiEdit2,
-  FiFolderPlus,
-  FiShare2,
-  FiUsers,
-  FiX
-} from 'react-icons/fi'
 import { FaFolder, FaFolderOpen } from 'react-icons/fa'
 import type { Pasta } from '@/types/arquivo'
 import type {
@@ -75,6 +68,7 @@ export function Sidebar({
   onRemoverCompartilhamentoFeito,
   onRemoverCompartilhamentoRecebido
 }: SidebarProps) {
+  const [colaboradorAtividades, setColaboradorAtividades] = useState<CompartilhamentoFeito | null>(null)
   const { dados } = usePersonalizacao()
   const [balao, setBalao] = useState<{
     id: number
@@ -315,7 +309,7 @@ export function Sidebar({
 
           {prefixo && <span className="sidebar-prefixo">{prefixo}</span>}
 
-          <IconePasta pastaId={pasta.id} className="sidebar-item-icon" />
+          <IconePasta pastaId={pasta.id} className="sidebar-item-icon" expandida={(temFilhos && estaExpandida) || pastaAtiva === pasta.id} />
           <span className="sidebar-item-nome">{pasta.nome}</span>
 
           {contagem > 0 && (
@@ -442,7 +436,7 @@ export function Sidebar({
               </span>
             )}
 
-            <FaFolderOpen className="sidebar-item-icon" />
+            {(pastasVisiveis || (pastaAtiva === null && !recentesAtivos)) ? <FaFolderOpen className="sidebar-item-icon" /> : <FaFolder className="sidebar-item-icon" />}
             <span className="sidebar-item-nome">Raiz Principal</span>
             {contagemRaiz > 0 && (
               <span className="sidebar-item-contagem" title={`${contagemRaiz} arquivo(s)`}>
@@ -471,7 +465,7 @@ export function Sidebar({
           )}
         </h3>
         {compartilhadosComigo.length === 0 ? (
-          <p className="sidebar-vazio">Nenhuma pasta compartilhada</p>
+          <p className="sidebar-vazio">Nenhuma pasta compartilhada comigo</p>
         ) : (
           <ul className="sidebar-lista">
             {compartilhadosComigo.map((c) => {
@@ -495,7 +489,22 @@ export function Sidebar({
                       className={`sidebar-item ${
                         pastaAtiva === sub.id ? 'sidebar-item-ativa' : ''
                       }`}
-                      onClick={() => onAbrirCompartilhada(sub.id)}
+                      onContextMenu={evento => {
+  const botao = evento.currentTarget.querySelector<HTMLButtonElement>('.menu-acoes-pasta-botao')
+  if (!botao) return
+  evento.preventDefault()
+  evento.stopPropagation()
+  if (botao.getAttribute('aria-expanded') !== 'true') botao.click()
+}}
+onMouseEnter={evento => mostrarBalao(sub, evento.currentTarget)}
+onMouseLeave={ocultarBalao}
+onMouseMove={evento => {
+  if ((evento.target as HTMLElement).closest('.menu-acoes-pasta')) ocultarBalao()
+}}
+onClick={() => {
+  ocultarBalao()
+  onAbrirCompartilhada(sub.id)
+}}
                     >
                       <button
                         type="button"
@@ -509,8 +518,24 @@ export function Sidebar({
                         {estaExpandida ? <FiChevronDown /> : <FiChevronRight />}
                       </button>
                       <span className="sidebar-prefixo">{prefixo}</span>
-                      <FaFolder className="sidebar-item-icon" />
+                      <IconePasta
+  pastaId={sub.id}
+  className="sidebar-item-icon"
+  expandida={(temFilhos && estaExpandida) || pastaAtiva === sub.id}
+/>
                       <span className="sidebar-item-nome">{sub.nome}</span>
+                      <MenuAcoesPasta
+  podePersonalizar={c.permissao === 'editar'}
+  pasta={sub}
+  compartilhada
+  onEnviarArquivos={c.permissao === 'editar' ? onEnviarArquivos : undefined}
+  onAdicionarSubpasta={c.permissao === 'editar' ? onAdicionarSubpasta : undefined}
+  onAdicionarExistentes={c.permissao === 'editar' ? onAdicionarExistentes : undefined}
+  
+  onEditar={c.permissao === 'editar' ? onRenomearPasta : undefined}
+  onExcluir={undefined}
+  compacto
+/>
                     </div>
                     {temFilhos && estaExpandida && (
                       <ul className="sidebar-subpastas">
@@ -527,7 +552,22 @@ export function Sidebar({
                     className={`sidebar-item ${
                       pastaAtiva === c.id ? 'sidebar-item-ativa' : ''
                     }`}
-                    onClick={() => onAbrirCompartilhada(c.id)}
+                    onContextMenu={evento => {
+  const botao = evento.currentTarget.querySelector<HTMLButtonElement>('.menu-acoes-pasta-botao')
+  if (!botao) return
+  evento.preventDefault()
+  evento.stopPropagation()
+  if (botao.getAttribute('aria-expanded') !== 'true') botao.click()
+}}
+onMouseEnter={evento => mostrarBalao(c as unknown as Pasta, evento.currentTarget)}
+onMouseLeave={ocultarBalao}
+onMouseMove={evento => {
+  if ((evento.target as HTMLElement).closest('.menu-acoes-pasta')) ocultarBalao()
+}}
+onClick={() => {
+  ocultarBalao()
+  onAbrirCompartilhada(c.id)
+}}
                     title={`Compartilhada por ${c.proprietario_email}`}
                   >
                     <button
@@ -541,24 +581,31 @@ export function Sidebar({
                     >
                       {expandida ? <FiChevronDown /> : <FiChevronRight />}
                     </button>
-                    <FaFolder className="sidebar-item-icon" />
+                    <IconePasta
+  pastaId={c.id}
+  className="sidebar-item-icon"
+  expandida={(temSubpastas && expandida) || pastaAtiva === c.id}
+/>
                     <span className="sidebar-item-nome">{c.nome}</span>
+                    <MenuAcoesPasta
+  podePersonalizar={c.permissao === 'editar'}
+  pasta={c as unknown as Pasta}
+  onDesvincular={() => onRemoverCompartilhamentoRecebido(c)}
+  compartilhada
+  onEnviarArquivos={c.permissao === 'editar' ? onEnviarArquivos : undefined}
+  onAdicionarSubpasta={c.permissao === 'editar' ? onAdicionarSubpasta : undefined}
+  onAdicionarExistentes={c.permissao === 'editar' ? onAdicionarExistentes : undefined}
+  
+  onEditar={c.permissao === 'editar' ? onRenomearPasta : undefined}
+  onExcluir={undefined}
+  compacto
+/>
                     <span
                       className={`sidebar-item-permissao sidebar-item-permissao-${c.permissao}`}
                     >
                       {c.permissao}
                     </span>
-                    <button
-                      type="button"
-                      className="sidebar-item-acao"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        onRemoverCompartilhamentoRecebido(c)
-                      }}
-                      title="Remover da minha lista"
-                    >
-                      <FiX />
-                    </button>
+                    
                   </div>
                   {temSubpastas && expandida && (
                     <ul className="sidebar-subpastas">
@@ -577,57 +624,121 @@ export function Sidebar({
           <FiUsers className="sidebar-secao-icon" />
           Compartilhados por mim
           {compartilhadosPorMim.length > 0 && (
-            <span className="sidebar-secao-contagem">{compartilhadosPorMim.length}</span>
+            <span className="sidebar-secao-contagem">
+              {new Set(compartilhadosPorMim.map(c => c.pasta_id)).size}
+            </span>
           )}
         </h3>
+
         {compartilhadosPorMim.length === 0 ? (
           <p className="sidebar-vazio">Você não compartilhou nada ainda</p>
         ) : (
-          <ul className="sidebar-lista">
-            {compartilhadosPorMim.map((c) => (
-              <li key={c.id}>
-                <div
-                  className={`sidebar-item sidebar-item-compartilhado ${
-                    pastaAtiva === c.pasta_id ? 'sidebar-item-ativa' : ''
-                  }`}
-                  onClick={() => onSelecionarPasta(c.pasta_id)}
-                  title={`Abrir pasta ${c.pasta_nome}`}
-                >
-                  <FaFolder className="sidebar-item-icon" />
-                  <div className="sidebar-item-info">
-                    <span className="sidebar-item-nome">{c.pasta_nome}</span>
-                    <span className="sidebar-item-subtexto">
-                      {c.usuario_email}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    className="sidebar-item-acao"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onEditarPermissao(c)
-                    }}
-                    title="Editar permissão"
-                  >
-                    <FiEdit2 />
-                  </button>
-                  <button
-                    type="button"
-                    className="sidebar-item-acao sidebar-item-acao-perigo"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onRemoverCompartilhamentoFeito(c)
-                    }}
-                    title="Remover compartilhamento"
-                  >
-                    <FiX />
-                  </button>
-                </div>
-              </li>
-            ))}
+          <ul className="sidebar-lista sidebar-compartilhamentos-agrupados">
+            {Array.from(new Set(compartilhadosPorMim.map(c => c.pasta_id))).map(pastaId => {
+              const destinatarios = compartilhadosPorMim.filter(c => c.pasta_id === pastaId)
+              const pasta = destinatarios[0]
+
+              return (
+                <li key={pastaId} className="sidebar-compartilhamento-grupo">
+                  <details className="sidebar-compartilhamento-detalhes">
+                    <summary
+                      className={`sidebar-item sidebar-compartilhamento-pasta ${
+                        pastaAtiva === pastaId ? 'sidebar-item-ativa' : ''
+                      }`}
+                    >
+                      <span className="sidebar-compartilhamento-seta">
+                        <FiChevronRight />
+                      </span>
+
+                      <span className="sidebar-compartilhamento-icone">
+                        <IconePasta
+                          pastaId={pastaId}
+                          className="sidebar-item-icon"
+                          expandida={pastaAtiva === pastaId}
+                        />
+                      </span>
+
+                      <div className="sidebar-item-info">
+                        <span className="sidebar-item-nome" title={pasta.pasta_nome}>
+                          {pasta.pasta_nome}
+                        </span>
+                        <span className="sidebar-item-subtexto">
+                          {destinatarios.length} {destinatarios.length === 1 ? 'pessoa' : 'pessoas'}
+                        </span>
+                      </div>
+                    </summary>
+
+                    <ul className="sidebar-compartilhamento-pessoas">
+                      {destinatarios.map(c => (
+                        <li key={c.id} className="sidebar-compartilhamento-pessoa">
+                          <FiUser className="sidebar-compartilhamento-pessoa-icone" />
+
+                          <div className="sidebar-item-info">
+                            <span
+                              className="sidebar-item-nome"
+                              title={c.usuario_email}
+                            >
+                              {c.usuario_email}
+                            </span>
+                            <span className="sidebar-item-subtexto">
+                              {c.permissao === 'editar' ? 'Editar' : 'Visualizar'}
+                            </span>
+                          </div>
+
+                          <button
+                            type="button"
+                            className="sidebar-item-acao"
+                            onClick={() => setColaboradorAtividades(c)}
+                            title="Ver atividades"
+                            aria-label={`Ver atividades de ${c.usuario_email}`}
+                          >
+                            <FiEye />
+                          </button>
+
+                          <button
+                            type="button"
+                            className="sidebar-item-acao"
+                            onClick={() => onEditarPermissao(c)}
+                            title="Editar permissão"
+                            aria-label={`Editar permissão de ${c.usuario_email}`}
+                          >
+                            <FiEdit2 />
+                          </button>
+
+                          <button
+                            type="button"
+                            className="sidebar-item-acao sidebar-item-acao-perigo"
+                            onClick={() => onRemoverCompartilhamentoFeito(c)}
+                            title="Remover compartilhamento"
+                            aria-label={`Remover acesso de ${c.usuario_email}`}
+                          >
+                            <FiLink2 />
+                          </button>
+                        </li>
+                      ))}
+
+                      <li className="sidebar-compartilhamento-abrir-item">
+                        <button
+                          type="button"
+                          className="sidebar-compartilhamento-abrir"
+                          onClick={() => onSelecionarPasta(pastaId)}
+                        >
+                          Abrir pasta
+                          <FiChevronRight />
+                        </button>
+                      </li>
+                    </ul>
+                  </details>
+                </li>
+              )
+            })}
           </ul>
         )}
       </div>
+      <AtividadesColaborador
+        item={colaboradorAtividades}
+        onClose={() => setColaboradorAtividades(null)}
+      />
     </aside>
   )
 }

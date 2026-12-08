@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { FiLink, FiCopy, FiSlash, FiDownload, FiEdit2, FiChevronDown, FiExternalLink, FiLock, FiUnlock } from 'react-icons/fi'
+import { FiLink, FiFolder, FiCopy, FiSlash, FiDownload, FiEdit2, FiChevronDown, FiExternalLink, FiLock, FiUnlock } from 'react-icons/fi'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/hooks/useToast'
 import { api } from '@/services/api'
@@ -14,9 +14,11 @@ type LinkPasta = {
   token: string | null
 }
 
-export function LinksCompartilhamento({ id, tipo }: {
+export function LinksCompartilhamento({ id, tipo, nome, caminho }: {
   id: number
   tipo: 'pasta' | 'arquivo'
+  nome?: string
+  caminho?: string
 }) {
   const arquivo = tipo === 'arquivo'
   const [proteger, setProteger] = useState(false)
@@ -99,6 +101,19 @@ export function LinksCompartilhamento({ id, tipo }: {
 
   return (
     <div className="versoes-links">
+      <div className={`link-formulario ${editando !== null ? 'link-formulario-edicao' : ''}`}>
+        {editando !== null && (
+          <div className="link-edicao-cabecalho">
+            <span className="link-edicao-icone">
+              <FiEdit2 />
+            </span>
+            <div className="link-edicao-identificacao">
+              <strong>Editando link #{editando}</strong>
+              {nome && <span>{nome}</span>}
+              {caminho && <small>{caminho}</small>}
+            </div>
+          </div>
+        )}
       <div className="link-validade">
         <strong>{editando !== null ? 'Renovar validade do link' : 'Validade do link'}</strong>
         <div className="link-prazos">
@@ -179,12 +194,13 @@ export function LinksCompartilhamento({ id, tipo }: {
         </>
       )}
       <Button
+        className={editando !== null ? 'link-salvar-edicao' : undefined}
         icon={editando !== null ? <FiEdit2 /> : <FiLink />}
         loading={ocupado}
         disabled={ocupado || senhaInvalida}
         onClick={salvar}
       >
-        {editando !== null ? 'Salvar permissões' : 'Gerar link'}
+        {editando !== null ? 'Salvar alterações' : 'Gerar link'}
       </Button>
 
       {editando !== null && (
@@ -192,6 +208,8 @@ export function LinksCompartilhamento({ id, tipo }: {
           Cancelar edição
         </Button>
       )}
+
+      </div>
 
       {url && (
         <div className="link-criado">
@@ -229,15 +247,24 @@ export function LinksCompartilhamento({ id, tipo }: {
         const status = link.revogado ? 'revogado' : expirado ? 'expirado' : 'ativo'
 
         return (
-          <div className={`versoes-links-item pasta-link-item ${expandido === link.id ? 'expandido' : ''}`} key={link.id}>
+          <div className={`versoes-links-item pasta-link-item ${editando === link.id ? 'link-em-edicao' : ''} ${expandido === link.id ? 'expandido' : ''}`} key={link.id}>
             <button
               type="button"
               className="pasta-link-expandir"
               aria-expanded={expandido === link.id}
               onClick={() => setExpandido(atual => atual === link.id ? null : link.id)}
             >
-              <FiLink />
-              <span>Link #{link.id}</span>
+              {arquivo ? <FiLink /> : <FiFolder />}
+              <span className="pasta-link-identificacao">
+                {!arquivo && nome && <strong>{nome}</strong>}
+                {!arquivo && caminho && <small>{caminho}</small>}
+                {!arquivo && nome
+                  ? <small>Link #{link.id}</small>
+                  : <strong>Link #{link.id}</strong>}
+              </span>
+              {editando === link.id && (
+                <span className="link-edicao-indicador">Em edição</span>
+              )}
               <FiChevronDown />
             </button>
             <span>
@@ -306,12 +333,20 @@ export function LinksCompartilhamento({ id, tipo }: {
 
             {!link.revogado && (
               <div className="pasta-link-acoes">
-                <Button
-                  variant="secondary"
-                  icon={<FiEdit2 />}
+                <button
+                  type="button"
+                  className="versoes-renomear"
+                  title="Editar link"
+                  aria-label={`Editar link ${link.id}`}
                   disabled={ocupado}
                   onClick={() => {
                     setEditando(link.id)
+                    requestAnimationFrame(() => {
+                      document.querySelector('.link-formulario-edicao')?.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'nearest'
+                      })
+                    })
                     setDownload(Boolean(link.permitir_download))
                     setProteger(Boolean(link.protegido))
                     setProtegidoAnteriormente(Boolean(link.protegido))
@@ -320,11 +355,13 @@ export function LinksCompartilhamento({ id, tipo }: {
                     setUrl('')
                   }}
                 >
-                  Editar
-                </Button>
-                <Button
-                  variant="danger"
-                  icon={<FiSlash />}
+                  <FiEdit2 />
+                </button>
+                <button
+                  type="button"
+                  className="versoes-renomear versoes-excluir"
+                  title="Revogar link"
+                  aria-label={`Revogar link ${link.id}`}
                   disabled={ocupado}
                   onClick={() => void executar(async () => {
                     await api.delete(`${endereco}/${link.id}`)
@@ -333,8 +370,8 @@ export function LinksCompartilhamento({ id, tipo }: {
                     toast.sucesso('Link revogado!')
                   })}
                 >
-                  Revogar
-                </Button>
+                  <FiSlash />
+                </button>
               </div>
             )}
           </div>

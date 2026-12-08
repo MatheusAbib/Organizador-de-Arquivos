@@ -13,7 +13,7 @@ import { obterCaminhoPastas } from '@/utils/caminhoPastas'
 import { DetalhesArquivo } from '@/components/features/DetalhesArquivo'
 import { PainelLateral } from '@/components/ui/PainelLateral'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FiAlertTriangle, FiEdit2, FiFolder, FiFolderPlus, FiMove, FiRefreshCw, FiSave, FiShare2, FiTrash2, FiUploadCloud } from 'react-icons/fi'
+import { FiUserPlus, FiUser, FiLink2, FiMail, FiAlertTriangle, FiEdit2, FiFolder, FiFolderPlus, FiMove, FiRefreshCw, FiSave, FiShare2, FiTrash2, FiUploadCloud } from 'react-icons/fi'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { CabecalhoArquivos } from '@/components/features/CabecalhoArquivos'
 import { Sidebar } from '@/components/features/Sidebar'
@@ -41,7 +41,6 @@ import { usePaginacao } from '@/hooks/usePaginacao'
 import { FiPlus } from 'react-icons/fi'
 import {
   validarCampos,
-  validarEmail,
   validarObrigatorio
 } from '@/utils/validacao'
 import {
@@ -193,10 +192,13 @@ const [pastas, setPastas] = useState<Pasta[]>([])
 
   const [pastaCompartilhando, setPastaCompartilhando] = useState<Pasta | null>(null)
   const [abaCompartilhar, setAbaCompartilhar] = useState<'email' | 'link'>('email')
-  const [emailCompartilhar, setEmailCompartilhar] = useState('')
-  const [permissaoCompartilhar, setPermissaoCompartilhar] = useState<Permissao>('visualizar')
+  const [destinatariosCompartilhar, setDestinatariosCompartilhar] = useState<{
+    id: number
+    email: string
+    permissao: Permissao
+    erro?: string
+  }[]>([{ id: 1, email: '', permissao: 'visualizar' }])
   const [compartilhando, setCompartilhando] = useState(false)
-  const [mostrarErrosCompartilhar, setMostrarErrosCompartilhar] = useState(false)
 
   const [editandoPermissao, setEditandoPermissao] = useState<CompartilhamentoFeito | null>(null)
   const [novaPermissao, setNovaPermissao] = useState<Permissao>('visualizar')
@@ -208,8 +210,12 @@ const [pastas, setPastas] = useState<Pasta[]>([])
   } | null>(null)
   const [executandoRemocao, setExecutandoRemocao] = useState(false)
 
+  const sincronizandoDashboard = useRef(false)
+
   const carregarTudo = useCallback(async (silencioso = false) => {
-    if (!usuario) return
+    if (!usuario || sincronizandoDashboard.current) return
+
+    sincronizandoDashboard.current = true
 
     if (!silencioso) {
       setCarregando(true)
@@ -247,12 +253,28 @@ const [pastas, setPastas] = useState<Pasta[]>([])
       setCompartilhadosPorMim((atual) =>
         mesmoConteudo(atual, listaPorMim) ? atual : listaPorMim
       )
+
+      setPastaCompartilhadaAtiva(atual => {
+        if (!atual) return null
+
+        const atualizada = listaComigo.find(c =>
+          c.compartilhamento_id === atual.compartilhamento_id
+        )
+
+        if (!atualizada) return atual
+
+        return JSON.stringify(atual) === JSON.stringify(atualizada)
+          ? atual
+          : atualizada
+      })
     } catch (err) {
       if (!silencioso) {
         console.error('Erro ao carregar dashboard:', err)
         setErro('Não foi possível carregar seus arquivos.')
       }
     } finally {
+      sincronizandoDashboard.current = false
+
       if (!silencioso) {
         setCarregando(false)
       }
@@ -264,21 +286,120 @@ const [pastas, setPastas] = useState<Pasta[]>([])
   }, [carregarTudo])
 
   useEffect(() => {
-    const intervalo = setInterval(() => {
-      if (document.visibilityState === 'visible') void carregarTudo(true)
-    }, 15000)
+    const atualizar = () => {
+      if (document.visibilityState === 'visible') {
+        void carregarTudo(true)
+      }
+    }
 
-    return () => clearInterval(intervalo)
+    const intervalo = window.setInterval(atualizar, 3000)
+
+    window.addEventListener('focus', atualizar)
+    document.addEventListener('visibilitychange', atualizar)
+
+    return () => {
+      window.clearInterval(intervalo)
+      window.removeEventListener('focus', atualizar)
+      document.removeEventListener('visibilitychange', atualizar)
+    }
   }, [carregarTudo])
 
   const [arquivosCompartilhados, setArquivosCompartilhados] = useState<Arquivo[]>([])
   const [subpastasCompartilhadas, setSubpastasCompartilhadas] = useState<Pasta[]>([])
   const [, setCarregandoCompartilhada] = useState(false)
+  const sincronizandoConteudo = useRef(new Set<number>())
 
-  const recarregarPastaAtiva = useCallback(async () => {
+  useEffect(() => {
+    if (!pastaCompartilhadaAtiva || carregando || erro) return
+
+    const acesso = compartilhadosComigo.find(c =>
+      c.compartilhamento_id === pastaCompartilhadaAtiva.compartilhamento_id
+    )
+
+    if (acesso) return
+
+    setPastaAtiva(null)
+    setPastaCompartilhadaAtiva(null)
+    setArquivosCompartilhados([])
+    setSubpastasCompartilhadas([])
+    setArquivoSelecionadoId(null)
+    setModoSelecao(false)
+    setSelecionados([])
+    setAcaoMultipla(null)
+    setBusca('')
+    setFiltro('todos')
+
+    toast.erro('Seu acesso à pasta compartilhada foi removido.')
+  }, [compartilhadosComigo, pastaCompartilhadaAtiva, carregando, erro, toast])
+
+  useEffect(() => {
+    if (!usuario) return
+
+    let ativo = true
+    let carregandoArvore = false
+
+    async function carregarArvoreCompartilhada() {
+      if (carregandoArvore || !usuario) return
+
+      carregandoArvore = true
+
+      const visitadas = new Set<number>()
+      const encontradas = new Map<number, Pasta>()
+      const fila = compartilhadosComigo.map(c => c.id)
+
+      try {
+        while (fila.length && ativo) {
+          const id = fila.shift()!
+
+          if (visitadas.has(id)) continue
+          visitadas.add(id)
+
+          const dados = await obterConteudoPasta(id, usuario.id)
+
+          for (const pasta of dados.pastas) {
+            encontradas.set(pasta.id, pasta)
+
+            if (!visitadas.has(pasta.id)) {
+              fila.push(pasta.id)
+            }
+          }
+        }
+
+        if (ativo) {
+          const novas = Array.from(encontradas.values())
+
+          setSubpastasCompartilhadas(atual =>
+            mesmoConteudo(atual, novas) ? atual : novas
+          )
+        }
+      } catch (erro) {
+        console.error('Erro ao carregar pastas compartilhadas:', erro)
+      } finally {
+        carregandoArvore = false
+      }
+    }
+
+    void carregarArvoreCompartilhada()
+
+    const intervalo = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void carregarArvoreCompartilhada()
+      }
+    }, 5000)
+
+    return () => {
+      ativo = false
+      clearInterval(intervalo)
+    }
+  }, [usuario, compartilhadosComigo])
+
+  const recarregarPastaAtiva = useCallback(async (silencioso = false) => {
     if (pastaAtiva === null || !usuario) return
+    if (sincronizandoConteudo.current.has(pastaAtiva)) return
 
-    setCarregandoCompartilhada(true)
+    sincronizandoConteudo.current.add(pastaAtiva)
+
+    if (!silencioso) setCarregandoCompartilhada(true)
     try {
       const dados = await obterConteudoPasta(pastaAtiva, usuario.id)
       setArquivosCompartilhados((atual) => {
@@ -288,27 +409,54 @@ const [pastas, setPastas] = useState<Pasta[]>([])
         const desta = dados.arquivos
         const combinado = [...atual.filter((a) => idsOutras.has(a.id)), ...desta]
         const idsUnicos = new Set<number>()
-        return combinado.filter((a) => {
+        const novos = combinado.filter((a) => {
           if (idsUnicos.has(a.id)) return false
           idsUnicos.add(a.id)
           return true
         })
+
+        return mesmoConteudo(atual, novos) ? atual : novos
       })
-      setSubpastasCompartilhadas((atual) => {
-        const novasSubpastas = dados.pastas.filter(
-          (p) => !atual.some((existente) => existente.id === p.id)
-        )
-        return novasSubpastas.length > 0 ? [...atual, ...novasSubpastas] : atual
+      setSubpastasCompartilhadas(atual => {
+        const idsAtualizados = new Set(dados.pastas.map(p => p.id))
+
+        const novas = [
+          ...atual.filter(p =>
+            p.pasta_pai_id !== pastaAtiva && !idsAtualizados.has(p.id)
+          ),
+          ...dados.pastas
+        ]
+
+        return mesmoConteudo(atual, novas) ? atual : novas
       })
     } catch {
-      toast.erro('Não foi possível carregar o conteúdo')
+      if (!silencioso) toast.erro('Não foi possível carregar o conteúdo')
     } finally {
-      setCarregandoCompartilhada(false)
+      sincronizandoConteudo.current.delete(pastaAtiva)
+
+      if (!silencioso) setCarregandoCompartilhada(false)
     }
   }, [pastaAtiva, usuario, toast])
 
   useEffect(() => {
     void recarregarPastaAtiva()
+
+    const atualizar = () => {
+      if (document.visibilityState === 'visible') {
+        void recarregarPastaAtiva(true)
+      }
+    }
+
+    const intervalo = window.setInterval(atualizar, 3000)
+
+    window.addEventListener('focus', atualizar)
+    document.addEventListener('visibilitychange', atualizar)
+
+    return () => {
+      window.clearInterval(intervalo)
+      window.removeEventListener('focus', atualizar)
+      document.removeEventListener('visibilitychange', atualizar)
+    }
   }, [recarregarPastaAtiva])
 
   const [ordensPersonalizadas, setOrdensPersonalizadas] = useState<Record<string, number[]>>({})
@@ -591,6 +739,33 @@ function mudarFileiras(novasFileiras: number) {
     [pastas, subpastasCompartilhadas]
   )
 
+  function obterCompartilhamentoDaPasta(id: number | null) {
+    const visitadas = new Set<number>()
+    let atual = id
+
+    while (atual !== null && !visitadas.has(atual)) {
+      visitadas.add(atual)
+
+      const compartilhamento = compartilhadosComigo.find(c => c.id === atual)
+      if (compartilhamento) return compartilhamento
+
+      const pasta = subpastasCompartilhadas.find(p => p.id === atual)
+      atual = pasta?.pasta_pai_id ?? null
+    }
+
+    return null
+  }
+
+  const pastasParaCriacao = [
+    ...pastas.map(p => ({ id: p.id, nome: p.nome, compartilhada: false })),
+    ...compartilhadosComigo
+      .filter(c => c.permissao === 'editar')
+      .map(c => ({ id: c.id, nome: c.nome, compartilhada: true })),
+    ...subpastasCompartilhadas
+      .filter(p => obterCompartilhamentoDaPasta(p.id)?.permissao === 'editar')
+      .map(p => ({ id: p.id, nome: p.nome, compartilhada: true }))
+  ].filter((p, indice, lista) => lista.findIndex(item => item.id === p.id) === indice)
+
   const caminhoPastas = useMemo(
     () => obterCaminhoPastas(pastaAtiva, pastasConhecidas, raizCompartilhada),
     [pastaAtiva, pastasConhecidas, raizCompartilhada]
@@ -757,10 +932,27 @@ function mudarFileiras(novasFileiras: number) {
     if (!validacaoNovaPasta.valido) return
     const nome = nomeNovaPasta.trim()
 
+    if (paiNovaPasta !== null && !pastasParaCriacao.some(p => p.id === paiNovaPasta)) {
+      toast.erro('Você não possui permissão para criar nesta pasta.')
+      return
+    }
+
     setCriandoPasta(true)
     try {
       const novaPasta = await criarPasta(usuario.id, nome, paiNovaPasta)
-      setPastas((atual) => [...atual, novaPasta])
+      const compartilhamento = obterCompartilhamentoDaPasta(paiNovaPasta)
+
+      if (compartilhamento) {
+        setSubpastasCompartilhadas(atual => [
+          ...atual.filter(p => p.id !== novaPasta.id),
+          novaPasta
+        ])
+      } else {
+        setPastas(atual => [
+          ...atual.filter(p => p.id !== novaPasta.id),
+          novaPasta
+        ])
+      }
       toast.sucesso(`Pasta "${nome}" criada`)
       setModalNovaPasta(false)
       setNomeNovaPasta('')
@@ -946,35 +1138,71 @@ function mudarFileiras(novasFileiras: number) {
   function abrirCompartilhar(pasta: Pasta) {
     setAbaCompartilhar('email')
     setPastaCompartilhando(pasta)
-    setEmailCompartilhar('')
-    setPermissaoCompartilhar('visualizar')
-    setMostrarErrosCompartilhar(false)
+    setDestinatariosCompartilhar([
+      { id: 1, email: '', permissao: 'visualizar' }
+    ])
   }
 
   async function confirmarCompartilhar() {
-    if (!pastaCompartilhando) return
-    setMostrarErrosCompartilhar(true)
-    if (!validacaoCompartilhar.valido) return
-    const email = emailCompartilhar.trim()
+    if (!pastaCompartilhando || compartilhando || !validacaoCompartilhar.valido) return
 
     setCompartilhando(true)
+
+    const falhas: typeof destinatariosCompartilhar = []
+    let sucessos = 0
+
     try {
-      await compartilharPasta(pastaCompartilhando.id, email, permissaoCompartilhar)
-      toast.sucesso(`Pasta compartilhada com ${email}`)
-      setPastaCompartilhando(null)
-      await recarregarCompartilhamentos()
-    } catch (err) {
-      const status = (err as { response?: { status?: number } })?.response?.status
-      if (status === 404) {
-        toast.erro('Usuário não encontrado com esse email')
+      for (const destinatario of destinatariosCompartilhar) {
+        try {
+          await compartilharPasta(
+            pastaCompartilhando.id,
+            destinatario.email.trim(),
+            destinatario.permissao
+          )
+
+          sucessos++
+        } catch (err) {
+          const status = (err as { response?: { status?: number } })?.response?.status
+
+          falhas.push({
+            ...destinatario,
+            erro: status === 404
+              ? 'Nenhum usuário encontrado com este e-mail.'
+              : 'Não foi possível compartilhar com este usuário.'
+          })
+        }
+      }
+
+      if (sucessos > 0) {
+        toast.sucesso(
+          sucessos === 1
+            ? 'Pasta compartilhada com 1 pessoa'
+            : `Pasta compartilhada com ${sucessos} pessoas`
+        )
+      }
+
+      if (falhas.length > 0) {
+        setDestinatariosCompartilhar(falhas)
+        toast.erro(
+          falhas.length === 1
+            ? 'Não foi possível compartilhar com 1 destinatário'
+            : `Não foi possível compartilhar com ${falhas.length} destinatários`
+        )
       } else {
-        toast.erro('Não foi possível compartilhar a pasta')
+        setPastaCompartilhando(null)
+      }
+
+      if (sucessos > 0) {
+        try {
+          await recarregarCompartilhamentos()
+        } catch {
+          toast.erro('Compartilhamento realizado, mas não foi possível atualizar a listagem')
+        }
       }
     } finally {
       setCompartilhando(false)
     }
   }
-
   function abrirPastaDestino(pasta: Pasta) {
     if (pasta.usuario_id === usuario?.id) {
       setPastaCompartilhadaAtiva(null)
@@ -1261,12 +1489,48 @@ function mudarFileiras(novasFileiras: number) {
     [novoNome]
   )
 
-  const validacaoCompartilhar = useMemo(
-    () => validarCampos({ email: validarEmail(emailCompartilhar) }),
-    [emailCompartilhar]
+  const emailsCompartilhar = destinatariosCompartilhar.map(
+    item => item.email.trim().toLowerCase()
   )
 
-  const podeEditar = !pastaCompartilhadaAtiva || pastaCompartilhadaAtiva.permissao === 'editar'
+  const validacaoCompartilhar = {
+    valido:
+      emailsCompartilhar.length > 0 &&
+      emailsCompartilhar.every(email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) &&
+      new Set(emailsCompartilhar).size === emailsCompartilhar.length
+  }
+
+  function adicionarDestinatario() {
+    setDestinatariosCompartilhar(atual => [
+      ...atual,
+      {
+        id: Math.max(0, ...atual.map(item => item.id)) + 1,
+        email: '',
+        permissao: 'visualizar'
+      }
+    ])
+  }
+
+  function atualizarDestinatario(
+    id: number,
+    dados: Partial<{ email: string; permissao: Permissao }>
+  ) {
+    setDestinatariosCompartilhar(atual =>
+      atual.map(item =>
+        item.id === id ? { ...item, ...dados, erro: undefined } : item
+      )
+    )
+  }
+
+  function removerDestinatario(id: number) {
+    setDestinatariosCompartilhar(atual =>
+      atual.length > 1 ? atual.filter(item => item.id !== id) : atual
+    )
+  }
+  const compartilhamentoAtual = obterCompartilhamentoDaPasta(pastaAtiva)
+  const podeEditar = pastaAtiva === null ||
+    pastas.some(p => p.id === pastaAtiva && Number(p.usuario_id) === Number(usuario?.id)) ||
+    compartilhamentoAtual?.permissao === 'editar'
 
   useEffect(() => {
     paginacao.resetar()
@@ -1288,7 +1552,7 @@ function mudarFileiras(novasFileiras: number) {
     excluir: () => {
       if (selecaoOcupada || movendo) return
       if (modoSelecao && selecionados.length) setAcaoMultipla('excluir')
-      else if (arquivoSelecionado && podeEditar) setArquivoDeletando(arquivoSelecionado)
+      else if (arquivoSelecionado && podeEditar && !pastaCompartilhadaAtiva) setArquivoDeletando(arquivoSelecionado)
     },
     renomear: () => {
       if (arquivoSelecionado && podeEditar && !modoSelecao) abrirRenomear(arquivoSelecionado)
@@ -1306,7 +1570,10 @@ function mudarFileiras(novasFileiras: number) {
 
   const propsComuns = {
     onFavoritar: handleFavoritar,
-    onDeletar: setArquivoDeletando,
+    onDeletar: (arquivo: Arquivo) => {
+      if (pastaCompartilhadaAtiva) return
+      setArquivoDeletando(arquivo)
+    },
     onAbrir: handleAbrirArquivo,
     onBaixar: handleBaixarArquivo,
     onRenomear: abrirRenomear,
@@ -1350,7 +1617,7 @@ function mudarFileiras(novasFileiras: number) {
           onAbrirCompartilhada={(id) => {
             setRecentesAtivos(false)
             setPesquisaGlobal(false)
-            const comp = compartilhadosComigo.find((c) => c.id === id)
+            const comp = obterCompartilhamentoDaPasta(id)
             setPastaAtiva(id)
             setPastaCompartilhadaAtiva(comp ?? null)
           }}
@@ -1361,7 +1628,11 @@ function mudarFileiras(novasFileiras: number) {
           onCompartilharPasta={abrirCompartilhar}
           onAdicionarExistentes={abrirSeletorArquivos}
           onAdicionarSubpasta={(pasta) => {
-            setPastaCompartilhadaAtiva(null)
+            const compartilhamento = obterCompartilhamentoDaPasta(pasta.id)
+            if (compartilhamento && compartilhamento.permissao !== 'editar') return
+            setRecentesAtivos(false)
+            setPesquisaGlobal(false)
+            setPastaCompartilhadaAtiva(compartilhamento)
             setPastaAtiva(pasta.id)
             abrirModalNovaPasta(pasta.id)
           }}
@@ -1429,7 +1700,7 @@ function mudarFileiras(novasFileiras: number) {
             <UploadZone
               onUpload={handleUpload}
               raiz={pastaAtiva === null}
-              onNovaPasta={!pastaCompartilhadaAtiva ? () => abrirModalNovaPasta(pastaAtiva) : undefined}
+              onNovaPasta={podeEditar ? () => abrirModalNovaPasta(pastaAtiva) : undefined}
             />
           )}
 
@@ -1513,7 +1784,7 @@ function mudarFileiras(novasFileiras: number) {
                       onCompartilhar={subpasta.usuario_id === usuario?.id ? abrirCompartilhar : undefined}
                       onEnviarArquivos={podeEditar ? abrirEnvioPasta : undefined}
                       onEditar={podeEditar ? abrirRenomearPasta : undefined}
-                      onExcluir={podeEditar ? abrirDeletarPasta : undefined}
+                      onExcluir={!pastaCompartilhadaAtiva && podeEditar ? abrirDeletarPasta : undefined}
                     />
                   ))}
 
@@ -1552,7 +1823,7 @@ function mudarFileiras(novasFileiras: number) {
                       onCompartilhar={subpasta.usuario_id === usuario?.id ? abrirCompartilhar : undefined}
                       onEnviarArquivos={podeEditar ? abrirEnvioPasta : undefined}
                       onEditar={podeEditar ? abrirRenomearPasta : undefined}
-                      onExcluir={podeEditar ? abrirDeletarPasta : undefined}
+                      onExcluir={!pastaCompartilhadaAtiva && podeEditar ? abrirDeletarPasta : undefined}
                     />
                     ))}
 
@@ -1684,11 +1955,16 @@ footer={
               }
             >
               <option value="">Raiz (sem pasta pai)</option>
-              {pastas.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nome}
-                </option>
+              {pastasParaCriacao.filter(p => !p.compartilhada).map(p => (
+                <option key={p.id} value={p.id}>{p.nome}</option>
               ))}
+              {pastasParaCriacao.some(p => p.compartilhada) && (
+                <optgroup label="Compartilhadas comigo">
+                  {pastasParaCriacao.filter(p => p.compartilhada).map(p => (
+                    <option key={p.id} value={p.id}>{p.nome}</option>
+                  ))}
+                </optgroup>
+              )}
             </select>
           </div>
         </div>
@@ -1946,11 +2222,11 @@ footer={
 
       <Modal
         open={!!pastaCompartilhando}
-        onClose={() => setPastaCompartilhando(null)}
+        onClose={() => { if (!compartilhando) setPastaCompartilhando(null) }}
         title="Compartilhar pasta"
         icon={<FiShare2 />}
-        size={abaCompartilhar === "link" ? "md" : "sm"}
-        footer={abaCompartilhar === "link" ? <Button variant="secondary" onClick={() => setPastaCompartilhando(null)}>Fechar</Button> : 
+        size="md"
+        footer={abaCompartilhar === "link" ? undefined : 
           <>
             <Button
               variant="secondary"
@@ -1976,49 +2252,149 @@ footer={
     type="button"
     className={abaCompartilhar === 'email' ? 'ativo' : ''}
     aria-pressed={abaCompartilhar === 'email'}
-    onClick={() => setAbaCompartilhar('email')}
+    disabled={compartilhando} onClick={() => setAbaCompartilhar('email')}
   >
+    <FiMail aria-hidden style={{ flexShrink: 0, fontSize: '1rem' }} />
     Por e-mail
   </button>
   <button
     type="button"
     className={abaCompartilhar === 'link' ? 'ativo' : ''}
     aria-pressed={abaCompartilhar === 'link'}
-    onClick={() => setAbaCompartilhar('link')}
+    disabled={compartilhando} onClick={() => setAbaCompartilhar('link')}
   >
+    <FiLink2 aria-hidden style={{ flexShrink: 0, fontSize: '1rem' }} />
     Por link
   </button>
 </div>
         {abaCompartilhar === 'link' && pastaCompartilhando ? (
-          <LinksPasta key={pastaCompartilhando.id} pastaId={pastaCompartilhando.id} />
+          <LinksPasta
+            key={pastaCompartilhando.id}
+            pastaId={pastaCompartilhando.id}
+            nome={pastas.find(p => p.id === pastaCompartilhando.id)?.nome ?? pastaCompartilhando.nome}
+            caminho={(() => {
+              const atual = pastas.find(p => p.id === pastaCompartilhando.id) ?? pastaCompartilhando
+              const nomes: string[] = [atual.nome]
+              const visitadas = new Set<number>([atual.id])
+              let pai = atual.pasta_pai_id
+
+              while (pai !== null && pai !== undefined && !visitadas.has(pai)) {
+                const ancestral = pastas.find(p => p.id === pai)
+                if (!ancestral) return undefined
+
+                visitadas.add(ancestral.id)
+                nomes.unshift(ancestral.nome)
+                pai = ancestral.pasta_pai_id
+              }
+
+              return ['Raiz principal', ...nomes].join(' / ')
+            })()}
+          />
         ) : (
-          <div className="modal-form">
-          <p className="modal-form-descricao">
-            Compartilhe <strong>{pastaCompartilhando?.nome}</strong> com outro usuário
-          </p>
+          <div className="compartilhar-email-form">
+  <div className="compartilhar-email-pasta">
+    <div className="compartilhar-email-pasta-icone">
+      <FiFolder />
+    </div>
+    <div className="compartilhar-email-pasta-info">
+      <small>Pasta selecionada</small>
+      <strong>{pastaCompartilhando?.nome}</strong>
+      <span>
+        {pastaCompartilhando
+          ? ['Raiz principal', ...obterCaminhoPastas(pastaCompartilhando.id, pastas).map(p => p.nome)].join(' / ')
+          : 'Raiz principal'}
+      </span>
+    </div>
+  </div>
+
+  <div className="compartilhar-email-cabecalho">
+    <strong>Destinatários</strong>
+    <span>
+      {destinatariosCompartilhar.length}{' '}
+      {destinatariosCompartilhar.length === 1 ? 'pessoa' : 'pessoas'}
+    </span>
+  </div>
+
+  <div className="compartilhar-email-lista">
+    {destinatariosCompartilhar.map((destinatario, indice) => {
+      const email = destinatario.email.trim().toLowerCase()
+      const duplicado = email !== '' &&
+        emailsCompartilhar.filter(item => item === email).length > 1
+
+      const erroEmail = duplicado
+        ? 'Este e-mail já foi adicionado.'
+        : destinatario.erro ||
+          (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+            ? 'Informe um e-mail válido.'
+            : undefined)
+
+      return (
+        <div className="compartilhar-email-destinatario" key={destinatario.id}>
+          <div className="compartilhar-email-destinatario-topo">
+            <FiUser />
+            <strong>Destinatário {indice + 1}</strong>
+
+            {destinatariosCompartilhar.length > 1 && (
+              <button
+                type="button"
+                className="compartilhar-email-remover"
+                title="Remover destinatário"
+                aria-label={`Remover destinatário ${indice + 1}`}
+                disabled={compartilhando}
+                onClick={() => removerDestinatario(destinatario.id)}
+              >
+                <FiTrash2 />
+              </button>
+            )}
+          </div>
 
           <Input
-            label="Email do usuário"
+            label="E-mail do usuário"
             type="email"
             placeholder="usuario@email.com"
-            value={emailCompartilhar}
-            onChange={(e) => setEmailCompartilhar(e.target.value)}
-            error={mostrarErrosCompartilhar ? validacaoCompartilhar.erros.email : undefined}
-            autoFocus
+            value={destinatario.email}
+            disabled={compartilhando}
+            error={erroEmail || undefined}
+            onChange={e => atualizarDestinatario(destinatario.id, {
+              email: e.target.value
+            })}
           />
 
           <div className="modal-form-grupo">
-            <label className="modal-form-label">Permissão</label>
+            <label
+              className="modal-form-label"
+              htmlFor={`permissao-destinatario-${destinatario.id}`}
+            >
+              Permissão
+            </label>
             <select
+              id={`permissao-destinatario-${destinatario.id}`}
               className="modal-form-select"
-              value={permissaoCompartilhar}
-              onChange={(e) => setPermissaoCompartilhar(e.target.value as Permissao)}
+              value={destinatario.permissao}
+              disabled={compartilhando}
+              onChange={e => atualizarDestinatario(destinatario.id, {
+                permissao: e.target.value as Permissao
+              })}
             >
               <option value="visualizar">Visualizar (apenas ver)</option>
-              <option value="editar">Editar (ver, mover, renomear)</option>
+              <option value="editar">Editar conteúdo</option>
             </select>
           </div>
         </div>
+      )
+    })}
+  </div>
+
+  <button
+    type="button"
+    className="compartilhar-email-adicionar"
+    disabled={compartilhando}
+    onClick={adicionarDestinatario}
+  >
+    <FiUserPlus />
+    Adicionar destinatário
+  </button>
+</div>
       )}</Modal>
 
 
@@ -2134,7 +2510,21 @@ footer={
         onFechar={() => setPastaSeletor(null)}
         pastaDestinoId={pastaSeletor?.id ?? null}
         arquivosDisponiveis={todosArquivos}
-        pastas={pastas}
+        pastas={[
+          ...pastas,
+          ...compartilhadosComigo.map(c => ({
+            id: c.id,
+            usuario_id: c.usuario_id,
+            nome: c.nome,
+            pasta_pai_id: null,
+            favorito: c.favorito,
+            data_criacao: c.data_criacao
+          })),
+          ...subpastasCompartilhadas,
+          ...(pastaSeletor ? [pastaSeletor] : [])
+        ].filter((p, indice, lista) =>
+          lista.findIndex(item => item.id === p.id) === indice
+        )}
         onAdicionados={arquivosAdicionados}
       />
 

@@ -10,7 +10,7 @@ import './GestaoLixeira.css'
 import { EstadoVazioGestao } from './EstadoVazioGestao'
 
 type Item = { id: number; nome: string; tipo: string; excluido_em: string; arquivo_principal?: string; principal_excluido?: number; localizacao_original?: string; tamanho?: number; total_arquivos?: number; total_subpastas?: number }
-type Atividade = { id: number; acao: string; tipo: string; item_id: number | null; data: string; lida: number; nome_item?: string | null; localizacao_item?: string | null }
+type Atividade = { id: number; acao: string; tipo: string; item_id: number | null; data: string; lida: number; nome_item?: string | null; localizacao_item?: string | null; compartilhado_por?: string | null; descricao_notificacao?: string | null }
 function formatarData(valor: string) {
   const data = new Date(valor)
   if (Number.isNaN(data.getTime())) return 'Data indisponível'
@@ -126,7 +126,7 @@ export function GestaoLixeira({ onAtualizar }: { onAtualizar: () => void }) {
   useEffect(() => {
     const atualizar = () => { void carregarNotificacoes().catch(() => {}) }
     atualizar()
-    const intervalo = window.setInterval(atualizar, 15000)
+    const intervalo = window.setInterval(atualizar, 3000)
     window.addEventListener('focus', atualizar)
     return () => { window.clearInterval(intervalo); window.removeEventListener('focus', atualizar) }
   }, [])
@@ -316,7 +316,11 @@ export function GestaoLixeira({ onAtualizar }: { onAtualizar: () => void }) {
         {historico.map(i => {
           const pasta = i.tipo === 'pastas' || i.tipo === 'compartilhar' || i.tipo === 'compartilhamentos'
           const nome = i.nome_item || (pasta ? 'Pasta não identificada' : i.tipo === 'versoes' ? 'Versão não identificada' : 'Arquivo não identificado')
-          const descricao = descricaoAtividade(i)
+          const descricao = i.descricao_notificacao || (i.compartilhado_por
+            ? /permiss/i.test(i.acao)
+              ? `Permissões atualizadas por ${i.compartilhado_por}`
+              : `Compartilhada por ${i.compartilhado_por}`
+            : descricaoAtividade(i))
           const exclusao = /lixeira|exclu|expirado/i.test(i.acao)
           const restauracao = /restaur/i.test(i.acao)
 

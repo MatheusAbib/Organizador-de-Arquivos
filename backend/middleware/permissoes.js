@@ -50,7 +50,11 @@ module.exports = function criarPermissoes(pool) {
         const p = await pasta(req.body.pasta_id, req.usuario.id);
         return p === 'editar' || p === 'proprietario';
     });
-    const criarPasta = proteger(async req => !req.body.pasta_pai_id || await pasta(req.body.pasta_pai_id, req.usuario.id) === 'proprietario');
+    const criarPasta = proteger(async req => {
+        if (!req.body.pasta_pai_id) return true;
+        const permissao = await pasta(req.body.pasta_pai_id, req.usuario.id);
+        return permissao === 'proprietario' || permissao === 'editar';
+    });
     const compartilhamento = proteger(async req => {
         const [linhas] = await pool.query('SELECT p.usuario_id FROM compartilhamentos c JOIN pastas p ON p.id = c.pasta_id WHERE c.id = ?', [req.params.id]);
         return linhas.length && mesmo(linhas[0].usuario_id, req.usuario.id);

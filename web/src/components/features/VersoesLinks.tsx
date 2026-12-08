@@ -1,3 +1,4 @@
+import { obterEstiloTipo } from '@/utils/tiposArquivo'
 import { LinksCompartilhamento } from './LinksCompartilhamento'
 import { podeVisualizar } from '@/utils/formatosVisualizacao'
 import { useEffect, useState } from 'react'
@@ -77,7 +78,25 @@ export function VersoesLinks({arquivo,onAtualizar}:{arquivo:Arquivo;onAtualizar?
   async function executar(fn:()=>Promise<void>) {if(ocupado)return;setOcupado(true);setErro('');try{await fn()}catch{setErro('Não foi possível concluir. Verifique os dados e tente novamente.')}finally{setOcupado(false)}}
   function abrir(tipo:'versoes'|'links-arquivos'){setAba(tipo);setErro('');setFicheiro(null);if(tipo==='versoes')void executar(()=>carregar(tipo))}
   if(!dono)return null
-  return <><div className="versoes-links-acoes"><Button variant="secondary" icon={<FiClock />} onClick={()=>abrir('versoes')}>Versionamento</Button><Button variant="secondary" icon={<FiLink />} onClick={()=>abrir('links-arquivos')}>Compartilhar link</Button></div><Modal open={aba!==null&&!previa} onClose={()=>{if(!ocupado)setAba(null)}} icon={aba==='versoes'?<FiClock />:<FiLink />} size="md" title={aba==='versoes'?'Versões do arquivo':'Compartilhar por link'}><div className="versoes-links"><div className="versoes-links-arquivo"><FiFile /><strong>{arquivo.nome_original}</strong></div>{erro&&<p role="alert">{erro}</p>}{aba==='versoes'?<><div className="versoes-envio">
+  return <><div className="versoes-links-acoes"><Button variant="secondary" icon={<FiClock />} onClick={()=>abrir('versoes')}>Versionamento</Button><Button variant="secondary" icon={<FiLink />} onClick={()=>abrir('links-arquivos')}>Compartilhar link</Button></div><Modal open={aba!==null&&!previa} onClose={()=>{if(!ocupado)setAba(null)}} icon={aba==='versoes'?<FiClock />:<FiLink />} size="md" title={aba==='versoes'?'Versões do arquivo':'Compartilhar por link'}><div className="versoes-links"><div className="versoes-links-arquivo">
+  <span
+  aria-hidden="true"
+  style={{
+    color: obterEstiloTipo(arquivo.tipo_arquivo).cor,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    fontSize: '1.4rem'
+  }}
+>
+  {obterEstiloTipo(arquivo.tipo_arquivo).icone}
+</span>
+  <div className="versoes-arquivo-identificacao">
+    {aba === 'versoes' && <small>Arquivo atual</small>}
+    <strong>{arquivo.nome_original}</strong>
+  </div>
+</div>{erro&&<p role="alert">{erro}</p>}{aba==='versoes'?<><div className="versoes-envio">
   <span className="versoes-envio-titulo">Nova versão</span>
   <label className={`versoes-envio-area ${ocupado ? 'desabilitado' : ''} ${formatoInvalido ? 'invalido' : ''}`}>
     <input type="file" disabled={ocupado} onChange={e=>{const f=e.target.files?.[0]??null;setFicheiro(f);setNomeNova(f?separarNome(f.name).base:'')}}/>
@@ -89,7 +108,25 @@ export function VersoesLinks({arquivo,onAtualizar}:{arquivo:Arquivo;onAtualizar?
       <small>{ficheiro ? 'Clique para substituir o arquivo' : `Escolha um arquivo no formato .${extensao}`}</small>
     </span>
   </label>
-</div>{ficheiro&&!formatoInvalido&&<div className="versoes-nome-campo"><Input label="Nome da nova versão" value={nomeNova} disabled={ocupado} onChange={e=>setNomeNova(e.target.value)} icon={<FiEdit2 />} error={!nomeValido(nomeNova,separarNome(arquivo.nome_original).ext)?'Informe um nome válido.':undefined}/><span className="versoes-extensao">{separarNome(arquivo.nome_original).ext}</span></div>}{formatoInvalido&&<div className="versoes-formato-erro" role="alert"><FiAlertCircle /><span>Selecione um arquivo no formato .{extensao}. A nova versão deve ter a mesma extensão do arquivo original.</span></div>}<Button icon={<FiUpload />} disabled={!ficheiro||ocupado||ficheiro.size===0||formatoInvalido||!nomeValido(nomeNova,separarNome(arquivo.nome_original).ext)} onClick={()=>void executar(async()=>{if(!ficheiro)return;const dados=new FormData();dados.append('arquivo',ficheiro);dados.append('nome',nomeNova.trim());await api.post(`/versoes/${arquivo.id}`,dados,{headers:{'Content-Type':'multipart/form-data'}});setFicheiro(null);await carregar('versoes');onAtualizar?.()})}>Enviar versão</Button><h3>Versões anteriores</h3>{versoes.length===0&&!ocupado&&!erro&&<div className="links-vazio"><span><FiClock /></span><strong>Nenhuma versão anterior</strong><small>As versões anteriores aparecerão aqui após o envio de uma nova versão.</small></div>}{versoes.map(v=><div className="versoes-links-item versoes-item-acoes" key={v.id}><div className="versoes-item-cabecalho"><span><strong>{v.nome_original}</strong><small>{new Date(v.data).toLocaleString('pt-BR')}</small></span><button type="button" className="versoes-renomear" title="Renomear versão" aria-label={`Renomear ${v.nome_original}`} disabled={ocupado} onClick={()=>{setNomeEdicao(separarNome(v.nome_original).base);setVersaoRenomear(v)}}><FiEdit2 /></button></div><Button variant="secondary" icon={<FiEye />} disabled={ocupado||!visualizavel} onClick={()=>void executar(()=>visualizar(v))}>Visualizar</Button><Button variant="secondary" icon={<FiDownload />} disabled={ocupado} onClick={()=>void executar(async()=>baixarBlob((await api.get(`/versoes/${arquivo.id}/${v.id}/baixar`,{responseType:'blob'})).data,v.nome_original))}>Baixar</Button><Button variant="secondary" icon={<FiRefreshCw />} disabled={ocupado} onClick={()=>void executar(async()=>{await api.post(`/versoes/${arquivo.id}/${v.id}/restaurar`);await carregar('versoes');onAtualizar?.()})}>Restaurar</Button><Button variant="danger" icon={<FiTrash2 />} disabled={ocupado} onClick={()=>setVersaoExcluir(v)}>Excluir</Button></div>)}</>:<LinksCompartilhamento key={arquivo.id} id={arquivo.id} tipo="arquivo" />}{ocupado&&<p>Processando...</p>}</div></Modal><Modal
+</div>{ficheiro&&!formatoInvalido&&<div className="versoes-nome-campo"><Input label="Nome da nova versão" value={nomeNova} disabled={ocupado} onChange={e=>setNomeNova(e.target.value)} icon={<FiEdit2 />} error={!nomeValido(nomeNova,separarNome(arquivo.nome_original).ext)?'Informe um nome válido.':undefined}/><span className="versoes-extensao">{separarNome(arquivo.nome_original).ext}</span></div>}{formatoInvalido&&<div className="versoes-formato-erro" role="alert"><FiAlertCircle /><span>Selecione um arquivo no formato .{extensao}. A nova versão deve ter a mesma extensão do arquivo original.</span></div>}<Button icon={<FiUpload />} disabled={!ficheiro||ocupado||ficheiro.size===0||formatoInvalido||!nomeValido(nomeNova,separarNome(arquivo.nome_original).ext)} onClick={()=>void executar(async()=>{if(!ficheiro)return;const dados=new FormData();dados.append('arquivo',ficheiro);dados.append('nome',nomeNova.trim());await api.post(`/versoes/${arquivo.id}`,dados,{headers:{'Content-Type':'multipart/form-data'}});setFicheiro(null);await carregar('versoes');onAtualizar?.()})}>Enviar versão</Button><h3>Versões anteriores</h3>{versoes.length===0&&!ocupado&&!erro&&<div className="links-vazio"><span><FiClock /></span><strong>Nenhuma versão anterior</strong><small>As versões anteriores aparecerão aqui após o envio de uma nova versão.</small></div>}{versoes.map(v=><div
+  className={`versoes-links-item versoes-item-acoes ${!ocupado && visualizavel ? 'versoes-item-clicavel' : ''}`}
+  key={v.id}
+  onClick={evento => {
+    if (ocupado || !visualizavel || (evento.target as Element).closest('button, a, input')) return
+    void executar(() => visualizar(v))
+  }}
+><div className="versoes-item-cabecalho"><span><strong>{v.nome_original}</strong><small>{new Date(v.data).toLocaleString('pt-BR')}</small></span><button type="button" className="versoes-renomear" title="Renomear versão" aria-label={`Renomear ${v.nome_original}`} disabled={ocupado} onClick={()=>{setNomeEdicao(separarNome(v.nome_original).base);setVersaoRenomear(v)}}><FiEdit2 /></button>
+  <button
+    type="button"
+    className="versoes-renomear versoes-excluir"
+    title="Excluir versão"
+    aria-label={`Excluir ${v.nome_original}`}
+    disabled={ocupado}
+    onClick={() => setVersaoExcluir(v)}
+  >
+    <FiTrash2 />
+  </button>
+</div><Button variant="secondary" icon={<FiEye />} disabled={ocupado||!visualizavel} onClick={()=>void executar(()=>visualizar(v))}>Visualizar</Button><Button variant="secondary" icon={<FiDownload />} disabled={ocupado} onClick={()=>void executar(async()=>baixarBlob((await api.get(`/versoes/${arquivo.id}/${v.id}/baixar`,{responseType:'blob'})).data,v.nome_original))}>Baixar</Button><Button variant="secondary" icon={<FiRefreshCw />} disabled={ocupado} onClick={()=>void executar(async()=>{await api.post(`/versoes/${arquivo.id}/${v.id}/restaurar`);await carregar('versoes');onAtualizar?.()})}>Restaurar</Button></div>)}</>:<LinksCompartilhamento key={arquivo.id} id={arquivo.id} tipo="arquivo" nome={arquivo.nome_original} />}{ocupado&&<p>Processando...</p>}</div></Modal><Modal
   open={versaoExcluir!==null}
   onClose={()=>{if(!ocupado)setVersaoExcluir(null)}}
   closeOnOverlay={!ocupado}

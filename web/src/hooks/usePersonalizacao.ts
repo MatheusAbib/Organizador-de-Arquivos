@@ -26,6 +26,7 @@ interface Registro {
   carregado: boolean
   requisicao?: Promise<void>
   ouvintes: Set<() => void>
+  intervalo?: ReturnType<typeof setInterval>
 }
 
 const registros = new Map<number, Registro>()
@@ -50,11 +51,15 @@ function notificar(registro: Registro) {
   registro.ouvintes.forEach(fn => fn())
 }
 
-function carregar(registro: Registro) {
-  if (registro.carregado || registro.requisicao) return
+function carregar(registro: Registro, forcar = false) {
+  if ((!forcar && registro.carregado) || registro.requisicao) return
+
+  const dadosAnteriores = registro.dados
 
   registro.requisicao = api.get<Personalizacao>('/produtividade/personalizacao')
     .then(({ data }) => {
+      if (registro.dados !== dadosAnteriores) return
+      if (registro.carregado && JSON.stringify(registro.dados) === JSON.stringify(data)) return
       registro.dados = data
       registro.carregado = true
       notificar(registro)
@@ -77,10 +82,23 @@ export function usePersonalizacao() {
     const ouvir = () => atualizar(valor => valor + 1)
 
     registro.ouvintes.add(ouvir)
-    carregar(registro)
+    carregar(registro, true)
+
+    if (!registro.intervalo) {
+      registro.intervalo = setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          carregar(registro, true)
+        }
+      }, 5000)
+    }
 
     return () => {
       registro.ouvintes.delete(ouvir)
+
+      if (!registro.ouvintes.size && registro.intervalo) {
+        clearInterval(registro.intervalo)
+        registro.intervalo = undefined
+      }
     }
   }, [registro])
 

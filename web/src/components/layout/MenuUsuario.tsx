@@ -20,12 +20,16 @@ interface MenuUsuarioProps {
   onFavoritos?: () => void
   contadorFavoritos?: number
   acoes?: ReactNode
+  aberto: boolean
+  setAberto: React.Dispatch<React.SetStateAction<boolean>>
 }
 
 export function MenuUsuario({
   onFavoritos,
   contadorFavoritos = 0,
-  acoes
+  acoes,
+  aberto,
+  setAberto
 }: MenuUsuarioProps) {
   const { usuario, logout } = useAuth()
   const { tema, alternarTema } = useTema()
@@ -33,7 +37,6 @@ export function MenuUsuario({
   const navigate = useNavigate()
   const overlay = useOverlayCarregando()
 
-  const [aberto, setAberto] = useState(false)
   const [perfilAberto, setPerfilAberto] = useState(false)
   const [confirmarSair, setConfirmarSair] = useState(false)
   const refMenu = useRef<HTMLDivElement>(null)
@@ -50,7 +53,7 @@ export function MenuUsuario({
     }
 
     return () => document.removeEventListener('mousedown', handleClickFora)
-  }, [aberto])
+  }, [aberto, setAberto])
 
   function abrirConfirmacaoSair() {
     setAberto(false)
@@ -97,13 +100,14 @@ export function MenuUsuario({
   return (
     <>
       <div className="menu-usuario" ref={refMenu}>
-        <button
-          type="button"
-          className="menu-usuario-btn"
-          onClick={() => setAberto((v) => !v)}
-          aria-haspopup="menu"
-          aria-expanded={aberto}
-        >
+
+          <button
+            type="button"
+            className="menu-usuario-btn"
+            onClick={() => setAberto(v => !v)}
+            aria-haspopup="menu"
+            aria-expanded={aberto}
+          >
           <span className="menu-usuario-avatar-container">
             <FiUser className="menu-usuario-avatar" />
             {acoes && naoLidas > 0 && (
@@ -118,6 +122,7 @@ export function MenuUsuario({
           <span className="menu-usuario-nome">{primeiroNome}</span>
           <FiChevronDown className="menu-usuario-seta" />
         </button>
+        
 
         {aberto && (
           <div className="menu-usuario-dropdown" role="menu">

@@ -259,7 +259,7 @@
 }
 
 .login-form .btn-primary:not(:disabled) {
-  background: var(--accent-hover);
+  background: #48bb78;
   color: #ffffff;
 }
 
@@ -450,7 +450,7 @@
   min-height: 46px;
   border: 1px solid transparent;
   border-radius: 11px;
-  background: var(--accent-hover);
+  background: #48bb78;
   color: #ffffff;
   font-size: 0.85rem;
   font-weight: 650;
@@ -458,7 +458,7 @@
 }
 
 .login-card .login-form .btn-primary:hover:not(:disabled) {
-  background: var(--accent-base);
+  background: #38a169;
 }
 
 .login-card .login-form .btn-primary:disabled {

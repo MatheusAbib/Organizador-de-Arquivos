@@ -2,6 +2,7 @@ const express = require('express');
 
 module.exports = (pool, authMiddleware) => {
     const router = express.Router();
+    const permissoes = require('../middleware/permissoes')(pool);
 
     async function iniciar() {
         await pool.query(`
@@ -228,14 +229,29 @@ module.exports = (pool, authMiddleware) => {
         const usuario = req.usuario.id;
 
         const [pastas] = await pool.query(
-            `SELECT c.pasta_id, c.cor, c.icone, c.fixada
+            `SELECT c.pasta_id, c.cor, c.icone, c.fixada, p.usuario_id
              FROM personalizacao_pastas c
              INNER JOIN pastas p ON p.id = c.pasta_id
-             WHERE c.usuario_id = ?
-             AND p.usuario_id = c.usuario_id
-             AND p.excluido_em IS NULL`,
-            [usuario]
+             WHERE c.usuario_id = p.usuario_id
+             AND p.excluido_em IS NULL`
         );
+
+        const acessiveis = (await Promise.all(pastas.map(async p => {
+            const permissao = await permissoes.pasta(p.pasta_id, usuario);
+
+            if (!['proprietario', 'editar', 'visualizar'].includes(permissao)) {
+                return null;
+            }
+
+            return [
+                p.pasta_id,
+                {
+                    cor: p.cor,
+                    icone: p.icone,
+                    fixada: permissao === 'proprietario' && !!p.fixada
+                }
+            ];
+        }))).filter(Boolean);
 
         const [etiquetas] = await pool.query(
             'SELECT etiqueta, cor FROM cores_etiquetas WHERE usuario_id = ?',
@@ -243,10 +259,7 @@ module.exports = (pool, authMiddleware) => {
         );
 
         res.json({
-            pastas: Object.fromEntries(pastas.map(p => [
-                p.pasta_id,
-                { cor: p.cor, icone: p.icone, fixada: !!p.fixada }
-            ])),
+            pastas: Object.fromEntries(acessiveis),
             etiquetas: Object.fromEntries(etiquetas.map(e => [e.etiqueta, e.cor]))
         });
     }));
@@ -265,14 +278,27 @@ module.exports = (pool, authMiddleware) => {
             return res.status(400).json({ message: 'Personalização inválida' });
         }
 
+        const permissao = await permissoes.pasta(id, usuario);
+
+        if (!['proprietario', 'editar'].includes(permissao)) {
+            return res.status(403).json({ message: 'Acesso negado' });
+        }
+
+        if (fixada && permissao !== 'proprietario') {
+            return res.status(403).json({ message: 'Somente o proprietário pode fixar a pasta' });
+        }
+
         const [resultado] = await pool.query(
-            'SELECT id FROM pastas WHERE id = ? AND usuario_id = ? AND excluido_em IS NULL',
-            [id, usuario]
+            'SELECT usuario_id FROM pastas WHERE id = ? AND excluido_em IS NULL',
+            [id]
         );
 
         if (!resultado.length) {
             return res.status(404).json({ message: 'Pasta indisponível' });
         }
+
+        const proprietario = resultado[0].usuario_id;
+        const propria = permissao === 'proprietario';
 
         await pool.query(
             `INSERT INTO personalizacao_pastas
@@ -281,14 +307,18 @@ module.exports = (pool, authMiddleware) => {
              ON DUPLICATE KEY UPDATE
              cor = VALUES(cor),
              icone = VALUES(icone),
-             fixada = VALUES(fixada)`,
-            [usuario, id, cor, icone, fixada ? 1 : 0]
+             fixada = IF(?, VALUES(fixada), fixada)`,
+            [proprietario, id, cor, icone, propria && fixada ? 1 : 0, propria ? 1 : 0]
         );
 
-        res.json({ cor, icone, fixada });
+        res.json({
+            cor,
+            icone,
+            fixada: propria && fixada
+        });
     }));
 
-    router.put('/personalizacao/etiquetas', executar(async (req, res) => {
+router.put('/personalizacao/etiquetas', executar(async (req, res) => {
         const { etiqueta, cor } = req.body;
 
         if (

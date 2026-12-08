@@ -93,11 +93,13 @@ export function Navbar({ publica = false, acoes }: NavbarProps) {
           {!exibirUsuario && <BotaoTema />}
 
           {exibirUsuario && (
-            <MenuUsuario
-              onFavoritos={exibirFavoritos ? handleFavoritos : undefined}
-              contadorFavoritos={contador}
-              acoes={exibirFavoritos ? acoes : undefined}
-            />
+          <MenuUsuario
+            aberto={menuAberto}
+            setAberto={setMenuAberto}
+            onFavoritos={exibirFavoritos ? handleFavoritos : undefined}
+            contadorFavoritos={contador}
+            acoes={exibirFavoritos ? acoes : undefined}
+          />
           )}
         </div>
       </header>

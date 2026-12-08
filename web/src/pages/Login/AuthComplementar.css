@@ -292,13 +292,13 @@
 
 .auth-recuperacao-form .btn-primary:not(:disabled),
 .auth-redefinir-card > .btn-primary:not(:disabled) {
-  background: var(--accent-hover);
+  background: #48bb78;
   color: #ffffff;
 }
 
 .auth-recuperacao-form .btn-primary:hover:not(:disabled),
 .auth-redefinir-card > .btn-primary:hover:not(:disabled) {
-  background: var(--accent-base);
+  background: #38a169;
 }
 
 .auth-recuperacao-form .btn {

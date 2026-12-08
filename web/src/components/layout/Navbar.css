@@ -201,8 +201,7 @@
 
   .navbar:not(.navbar-publico) .botao-tema,
   .navbar .menu-usuario-btn {
-    width: 100%;
-    justify-content: center;
+    display: none;
   }
 
   .navbar:not(.navbar-publico) .botao-tema span,

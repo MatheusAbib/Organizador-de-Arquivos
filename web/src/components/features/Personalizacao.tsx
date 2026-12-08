@@ -1,3 +1,4 @@
+import { FaFolderOpen } from 'react-icons/fa'
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import {
@@ -52,11 +53,11 @@ export function estiloPersonalizado(cor?: string | null): CSSProperties | undefi
   return cor ? { '--cor-personalizada': cor } as CSSProperties : undefined
 }
 
-export function IconePasta({ pastaId, className }: { pastaId: number; className?: string }) {
+export function IconePasta({ pastaId, className, expandida = false }: { pastaId: number; className?: string; expandida?: boolean }) {
   const { dados } = usePersonalizacao()
   const config = dados.pastas[pastaId] ?? pastaPadrao
   const Icone = className === 'sidebar-item-icon'
-    ? FaFolder
+    ? (expandida ? FaFolderOpen : FaFolder)
     : (icones[config.icone as keyof typeof icones] ?? icones.pasta).componente
 
   return <Icone className={className} style={config.cor ? { color: config.cor } : undefined} />
