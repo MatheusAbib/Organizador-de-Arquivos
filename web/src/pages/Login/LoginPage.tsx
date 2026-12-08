@@ -408,6 +408,19 @@ export function LoginPage() {
               <form
                 className="login-form"
                 onSubmit={handleLogin}
+                onKeyDown={(event) => {
+                  if (
+                    event.key !== 'Enter' ||
+                    event.nativeEvent.isComposing ||
+                    !(event.target instanceof HTMLInputElement)
+                  ) return
+
+                  event.preventDefault()
+
+                  if (event.repeat || carregando || !validacaoLogin.valido) return
+
+                  event.currentTarget.requestSubmit()
+                }}
                 noValidate
               >
                 <Input
@@ -481,6 +494,19 @@ export function LoginPage() {
               <form
                 className="login-form"
                 onSubmit={handleCadastro}
+                onKeyDown={(event) => {
+                  if (
+                    event.key !== 'Enter' ||
+                    event.nativeEvent.isComposing ||
+                    !(event.target instanceof HTMLInputElement)
+                  ) return
+
+                  event.preventDefault()
+
+                  if (event.repeat || carregando || !validacaoCadastro.valido) return
+
+                  event.currentTarget.requestSubmit()
+                }}
                 noValidate
               >
                 <Input

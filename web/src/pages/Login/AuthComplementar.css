@@ -36,14 +36,6 @@
   min-height: 48px;
 }
 
-.auth-google-botao > div {
-  max-width: 100%;
-}
-
-.auth-google-botao iframe {
-  max-width: 100%;
-}
-
 .auth-google-desabilitado {
   pointer-events: none;
   opacity: 0.55;

@@ -258,14 +258,7 @@
   box-shadow: none;
 }
 
-.login-form .btn-primary:not(:disabled) {
-  background: #48bb78;
-  color: #ffffff;
-}
 
-.dark .login-form .btn-primary:not(:disabled) {
-  color: var(--bg-body);
-}
 
 .login-campo-senha {
   position: relative;
@@ -448,6 +441,13 @@
 
 .login-card .login-form .btn-primary {
   min-height: 46px;
+  border-radius: 11px;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.login-card .login-form .btn-primary:not(:disabled) {
+  min-height: 46px;
   border: 1px solid transparent;
   border-radius: 11px;
   background: #48bb78;
@@ -457,21 +457,8 @@
   box-shadow: none;
 }
 
-.login-card .login-form .btn-primary:hover:not(:disabled) {
-  background: #38a169;
-}
 
-.login-card .login-form .btn-primary:disabled {
-  background: color-mix(in srgb, var(--accent-base) 23%, var(--bg-surface));
-  border-color: var(--login-controle-borda);
-  color: var(--text-soft);
-  opacity: 0.85;
-  cursor: not-allowed;
-}
 
-.dark .login-card .login-form .btn-primary:not(:disabled) {
-  color: var(--bg-body);
-}
 
 .login-card .auth-google-divisor span {
   background: var(--login-controle-borda);
@@ -597,6 +584,11 @@
   }
 
   .login-card .login-form .btn-primary {
+  min-height: 40px;
+  font-size: 0.78rem;
+}
+
+  .login-card .login-form .btn-primary:not(:disabled) {
     min-height: 40px;
     font-size: 0.78rem;
   }
