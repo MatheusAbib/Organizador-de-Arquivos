@@ -81,6 +81,7 @@ export function Paginacao({
         <button
           type="button"
           className="paginacao-btn"
+          id='primeira-pagina'
           onClick={() => onMudarPagina(1)}
           disabled={paginaAtual === 1}
           title="Primeira página"
@@ -138,6 +139,7 @@ export function Paginacao({
         <button
           type="button"
           className="paginacao-btn"
+          id='ultima-pagina'
           onClick={() => onMudarPagina(totalPaginas)}
           disabled={paginaAtual === totalPaginas}
           title="Última página"

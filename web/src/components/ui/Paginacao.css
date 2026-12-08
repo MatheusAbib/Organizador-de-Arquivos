@@ -100,6 +100,12 @@
   outline: none;
 }
 
+@media (max-width: 980px) {
+  #primeira-pagina, #ultima-pagina {
+     display: none;
+  }
+}
+
 @media (min-width: 768px) {
   .paginacao {
     flex-direction: row;
