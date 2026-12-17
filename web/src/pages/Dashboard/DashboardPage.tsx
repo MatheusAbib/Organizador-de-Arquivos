@@ -99,7 +99,16 @@ const [pastas, setPastas] = useState<Pasta[]>([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
 
-  const [pastasAbertas, setPastasAbertas] = useState(() => window.matchMedia('(min-width: 900px)').matches)
+  const [pastasAbertas, setPastasAbertas] = useState(() => {
+    const salvo = localStorage.getItem('organizador:pastas-abertas')
+    return salvo === null
+      ? window.matchMedia('(min-width: 900px)').matches
+      : salvo === 'true'
+  })
+
+  useEffect(() => {
+    localStorage.setItem('organizador:pastas-abertas', String(pastasAbertas))
+  }, [pastasAbertas])
   const [busca, setBusca] = useState('')
   const { preferencias, setPreferencias } = usePreferencias(usuario?.id)
   const { visualizacao, ordenacao, fileiras: fileirasPorPagina } = preferencias
