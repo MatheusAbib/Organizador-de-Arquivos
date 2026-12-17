@@ -1,4 +1,4 @@
-﻿.modal-overlay {
+.modal-overlay {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.2);
@@ -192,7 +192,7 @@ padding: 1.2rem;
     animation: none;
   }
 }
-/* Fechamento animado de painéis */
+
 
 .modal-overlay.modal-fechando {
   animation: modal-fade-out .3s ease forwards;
@@ -270,3 +270,21 @@ padding: 1.2rem;
     animation-duration: .01ms !important;
   }
 }
+
+.modal-body { min-height: 0; }
+.modal-title { align-items: center; }
+.modal-title-icon { flex-shrink: 0; }
+.modal-close:focus-visible, .modal-action:focus-visible {
+  outline: 2px solid var(--accent-base);
+  outline-offset: 2px;
+}
+.modal-action:disabled, .modal-close:disabled {
+  opacity: .65;
+  cursor: not-allowed;
+}
+.modal-foot { flex-wrap: wrap; }
+.modal-foot > .btn { min-width: 0; white-space: normal; }
+@media (max-width: 767px) {
+  .modal-foot > .btn { width: 100%; }
+}
+

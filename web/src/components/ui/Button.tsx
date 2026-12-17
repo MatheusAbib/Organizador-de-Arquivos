@@ -1,5 +1,5 @@
-﻿import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
-import { FiLoader } from 'react-icons/fi'
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { FiLoader, FiSave, FiX, FiArrowLeft, FiCheck, FiTrash2, FiRefreshCw, FiPlus } from 'react-icons/fi'
 import type { ButtonSize, ButtonVariant } from '@/types/ui'
 import './Button.css'
 
@@ -29,6 +29,16 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   },
   ref
 ) {
+  const rotulo = typeof children === 'string' ? children.trim().toLowerCase() : ''
+  const iconePadrao = /^salvar\b/.test(rotulo) ? <FiSave />
+    : /^(cancelar|fechar)\b/.test(rotulo) ? <FiX />
+    : /^voltar\b/.test(rotulo) ? <FiArrowLeft />
+    : /^confirmar\b/.test(rotulo) ? <FiCheck />
+    : /^(excluir|remover|limpar|esvaziar)\b/.test(rotulo) ? <FiTrash2 />
+    : /^(tentar novamente|atualizar|restaurar)\b/.test(rotulo) ? <FiRefreshCw />
+    : /^criar$/.test(rotulo) ? <FiPlus />
+    : undefined
+  const icone = icon === undefined ? iconePadrao : icon
   const classes = [
     'btn',
     `btn-${variant}`,
@@ -42,6 +52,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   return (
     <button
       ref={ref}
+      aria-busy={loading || undefined}
       disabled={disabled || loading}
       className={classes}
       {...rest}
@@ -53,12 +64,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         </>
       ) : (
         <>
-          {icon && iconPosition === 'left' && (
-            <span className="btn-icon" aria-hidden>{icon}</span>
+          {icone && iconPosition === 'left' && (
+            <span className="btn-icon" aria-hidden>{icone}</span>
           )}
           {children}
-          {icon && iconPosition === 'right' && (
-            <span className="btn-icon" aria-hidden>{icon}</span>
+          {icone && iconPosition === 'right' && (
+            <span className="btn-icon" aria-hidden>{icone}</span>
           )}
         </>
       )}

@@ -1,10 +1,9 @@
-﻿
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border: none;
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
   font-family: var(--font-sans);
   font-weight: 500;
@@ -61,7 +60,7 @@
 .btn-primary:disabled {
   background: var(--bg-hover);
   color: var(--text-muted);
-  border: 1px solid var(--border-base);
+  border-color: var(--border-base);
   opacity: 0.65;
   cursor: not-allowed;
 }
@@ -129,3 +128,17 @@
     transform: rotate(360deg);
   }
 }
+
+.btn:disabled {
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  border-color: var(--border-base);
+  opacity: .65;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn { transition: none; }
+  .btn-spinner { animation-duration: 1.6s; }
+}
+
